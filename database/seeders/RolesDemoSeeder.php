@@ -55,6 +55,14 @@ class RolesDemoSeeder extends Seeder
             }
         }
 
+        // El administrador de la demo también es superadmin: ve Plataforma (negocios, planes y suscripciones)
+        Role::firstOrCreate(['name' => 'superadmin', 'guard_name' => 'web']);
+        $admin = User::where('email', GestionaHubSeeder::ADMIN_EMAIL)->first();
+        if ($admin && ! $admin->hasRole('superadmin')) {
+            $admin->assignRole('superadmin');
+        }
+
+        $this->command?->info('Demo: admin@gestionahub.pe también es superadmin (Plataforma)');
         $this->command?->info('Demo: vendedor@gestionahub.pe / Vendedor2026!  ·  cajero@gestionahub.pe / Cajero2026!  ·  repartidor@gestionahub.pe / Repartidor2026!');
     }
 }

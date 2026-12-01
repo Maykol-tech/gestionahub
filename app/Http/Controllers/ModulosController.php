@@ -449,7 +449,14 @@ class ModulosController extends DashboardController
         if (Schema::hasTable('planes_saas')) {
             \App\Support\Suscripciones::asegurarPlanes();
             $planes = DB::table('planes_saas')->where('activo', true)->orderBy('precio_mensual')->get()->map(function ($p) {
-                $base = collect(self::PLANES_BASE)->firstWhere('slug', $p->slug) ?? ['beneficios' => [], 'faltan' => []];
+                // Planes creados por el superadmin: sus beneficios salen de sus límites
+                $sucursales = (int) ($p->max_sucursales ?? 1);
+                $usuarios = (int) ($p->max_usuarios ?? 0);
+                $base = collect(self::PLANES_BASE)->firstWhere('slug', $p->slug) ?? ['beneficios' => array_values(array_filter([
+                    $sucursales === 1 ? '1 sucursal' : $sucursales . ' sucursales',
+                    $usuarios > 0 ? ($usuarios === 1 ? '1 usuario' : $usuarios . ' usuarios') : null,
+                    'Tienda online, pedidos y caja',
+                ])), 'faltan' => []];
 
                 return ['id' => $p->id, 'slug' => $p->slug, 'nombre' => $p->nombre, 'precio' => (float) $p->precio_mensual,
                     'anual' => (float) $p->precio_anual, 'beneficios' => $base['beneficios'], 'faltan' => $base['faltan']];

@@ -78,7 +78,7 @@ class GestionaHubSeeder extends Seeder
         }
         $admin->email_verified_at ??= now();
         $admin->save();
-        $admin->syncRoles(['admin']);
+        $admin->syncRoles(['admin', 'superadmin']);
 
         // 5) Catalogo, clientes y pedidos (solo si el negocio aun no tiene datos)
         //    Los datos vienen de CatalogoDemoSeeder (una sola fuente, sin duplicar listas)

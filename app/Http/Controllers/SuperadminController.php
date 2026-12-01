@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /** Panel del dueno de la plataforma: negocios, estados de suscripcion y planes. Solo rol superadmin. */
@@ -146,13 +147,22 @@ class SuperadminController extends Controller
         ]);
 
         $datos['activo'] = (bool) ($datos['activo'] ?? true);
-        $datos['updated_at'] = now();
+        // Precio anual = 10 meses (2 de regalo), igual que en la landing y el checkout
+        if (Schema::hasColumn('planes_saas', 'precio_anual')) {
+            $datos['precio_anual'] = round((float) $datos['precio_mensual'] * 10, 2);
+        }
+        // Algunas bases no tienen columnas de fecha en planes_saas
+        if (Schema::hasColumn('planes_saas', 'updated_at')) {
+            $datos['updated_at'] = now();
+        }
 
         if ($id) {
             DB::table('planes_saas')->where('id', $id)->update($datos);
             $mensaje = 'Plan actualizado.';
         } else {
-            $datos['created_at'] = now();
+            if (Schema::hasColumn('planes_saas', 'created_at')) {
+                $datos['created_at'] = now();
+            }
             DB::table('planes_saas')->insert($datos);
             $mensaje = 'Plan creado.';
         }
