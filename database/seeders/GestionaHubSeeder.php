@@ -89,6 +89,16 @@ class GestionaHubSeeder extends Seeder
         if (! CrmCliente::withoutGlobalScopes()->where('tenant_id', $tenant->id)->exists()) {
             $demo->clientes($tenant->id);
         }
+        // Formas de entrega: sin ellas la tienda no deja terminar la compra
+        if (Schema::hasTable('formas_entrega') && ! DB::table('formas_entrega')->where('tenant_id', $tenant->id)->exists()) {
+            $columnas = array_flip(Schema::getColumnListing('formas_entrega'));
+            foreach ([
+                ['nombre' => 'Delivery', 'tipo' => 'delivery', 'costo' => 7, 'tiempo_estimado' => '30-45 min', 'orden' => 1],
+                ['nombre' => 'Recojo en tienda', 'tipo' => 'recojo', 'costo' => 0, 'tiempo_estimado' => '20 min', 'orden' => 2],
+            ] as $forma) {
+                \App\Models\FormaEntrega::withoutGlobalScopes()->forceCreate(array_intersect_key($forma + ['tenant_id' => $tenant->id, 'activa' => true], $columnas));
+            }
+        }
         if (Schema::hasTable('pedidos') && ! Pedido::withoutGlobalScopes()->where('tenant_id', $tenant->id)->exists()) {
             $this->pedidos($tenant->id);
         }

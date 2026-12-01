@@ -16,6 +16,14 @@ class FormasEntregaInicialesTest extends TestCase
         (require database_path('migrations/2026_11_25_100000_formas_entrega_iniciales.php'))->up();
     }
 
+    public function test_instalacion_nueva_trae_delivery_y_recojo(): void
+    {
+        $this->seed();
+        $this->assertEqualsCanonicalizing(['delivery', 'recojo'], FormaEntrega::withoutGlobalScopes()->pluck('tipo')->all());
+        $this->seed(); // correr el seeder otra vez no las duplica
+        $this->assertSame(2, FormaEntrega::withoutGlobalScopes()->count());
+    }
+
     public function test_negocio_sin_entregas_recibe_delivery_y_recojo(): void
     {
         $this->seed();
