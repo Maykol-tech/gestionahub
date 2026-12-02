@@ -14,8 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
 ->withMiddleware(function (Middleware $middleware) {
     // Detrás de Nginx (u otro proxy en el mismo servidor): respeta X-Forwarded-Proto/Host/For
     // para que Laravel genere enlaces https y vea la IP real del cliente.
-    // Va fijo porque aquí todavía no se ha cargado el .env. Si usas Cloudflare u otro proxy externo, agrega sus IPs.
-    $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+    // Aquí todavía no se ha cargado el .env: se lee TRUSTED_PROXIES del entorno real (Docker lo pasa al contenedor).
+    // Sin esa variable (PHP-FPM nativo) solo se confía en el propio servidor. Si usas Cloudflare, agrega sus IPs.
+    $proxies = array_filter(array_map('trim', explode(',', (string) (getenv('TRUSTED_PROXIES') ?: '127.0.0.1,::1'))));
+    $middleware->trustProxies(at: array_values($proxies));
     // Con sesión iniciada, /login (o "Atrás") lleva a la pantalla de inicio de cada rol
     $middleware->redirectUsersTo(fn (\Illuminate\Http\Request $request) => \App\Support\Roles::inicio($request->user()) ?? '/admin');
     // GEST-94: Niubiz devuelve el pago con un POST desde su formulario (la URL va firmada)

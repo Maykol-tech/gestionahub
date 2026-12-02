@@ -21,8 +21,11 @@ services:
       # GEST-42: servicio de prospeccion (carpeta prospeccion/)
       PROSPECCION_IA_URL: http://prospeccion:8080
       PROSPECCION_IA_TOKEN: ${PROSPECCION_IA_TOKEN:-}
+      # Nginx del host llega por la red de Docker: se confía en sus cabeceras X-Forwarded-*
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,::1,172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}
     ports:
-      - "${DOCKER_APP_PORT:-8000}:80"
+      # Solo en 127.0.0.1: desde fuera se entra por el Nginx del host (Docker se salta el firewall)
+      - "127.0.0.1:${DOCKER_APP_PORT:-8000}:80"
     volumes:
       - storage_app:/var/www/html/storage/app
     depends_on:
@@ -52,6 +55,33 @@ services:
     depends_on:
       app:
         condition: service_healthy
+  scheduler:
+    # Tareas programadas (avisos de prueba, renovaciones, checkouts sin pagar, recordatorios de citas...)
+    image: gestionahub-app:latest
+    restart: unless-stopped
+    user: www-data
+    env_file: .env
+    environment:
+      APP_ENV: ${DOCKER_APP_ENV:-production}
+      APP_DEBUG: ${DOCKER_APP_DEBUG:-false}
+      APP_URL: ${DOCKER_APP_URL:-http://localhost:8000}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DOCKER_DB_DATABASE:-gestionahub}
+      DB_USERNAME: ${DOCKER_DB_USERNAME:-gestionahub}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-gestionahub_secret}
+      RUN_MIGRATIONS: "false"
+      PROSPECCION_IA_URL: http://prospeccion:8080
+      PROSPECCION_IA_TOKEN: ${PROSPECCION_IA_TOKEN:-}
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+    volumes:
+      - storage_app:/var/www/html/storage/app
+    depends_on:
+      app:
+        condition: service_healthy
   prospeccion:
     # GEST-42: busca negocios por rubro y zona en OpenStreetMap (FastAPI)
     build:
@@ -71,7 +101,8 @@ services:
       MYSQL_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:-root_secret}
       TZ: America/Lima
     ports:
-      - "${DOCKER_DB_PORT:-3307}:3306"
+      # Solo en 127.0.0.1 (para conectarte con un cliente desde el propio servidor o por túnel SSH)
+      - "127.0.0.1:${DOCKER_DB_PORT:-3307}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:

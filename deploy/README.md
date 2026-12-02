@@ -1,5 +1,7 @@
 # Despliegue en VPS (Ubuntu 24.04 + Nginx + PHP-FPM)
 
+> ¿El VPS es compartido y los proyectos corren en Docker detrás de un Nginx común? Sigue [DOCKER-VPS.md](DOCKER-VPS.md) en vez de esta guía.
+
 Los ejemplos instalan en `/var/www/gestionahub` con PHP 8.3. Si usas otra ruta o versión, cámbiala también en los archivos de esta carpeta.
 
 | Archivo | Destino en el servidor |
