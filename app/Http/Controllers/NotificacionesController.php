@@ -69,6 +69,24 @@ class NotificacionesController extends DashboardController
             'pedido' => $ultimo ? ['id' => $ultimo->id, 'numero' => $ultimo->numero, 'canal' => $ultimo->canal, 'total' => (float) $ultimo->total] : null,
             'comanda' => $comanda ? ['id' => $comanda->id] : null,
             'pendientes' => Pedido::query()->where('estado', 'pendiente')->count(),
-        ]);
+        ] + $this->pulsoSuperadmin());
+    }
+
+    /** Solo para el superadmin: último negocio registrado y último pago de plan por revisar (aviso sin recargar). */
+    private function pulsoSuperadmin(): array
+    {
+        $usuario = auth()->user();
+        if (! $usuario || ! method_exists($usuario, 'hasRole') || ! $usuario->hasRole('superadmin')) {
+            return [];
+        }
+        $negocio = \Illuminate\Support\Facades\DB::table('tenants')->orderByDesc('id')->first(['id', 'nombre_negocio']);
+        $pago = \Illuminate\Support\Facades\Schema::hasTable('pagos_saas')
+            ? \Illuminate\Support\Facades\DB::table('pagos_saas')->where('estado', 'pendiente')->whereNotNull('metodo')->max('id')
+            : null;
+
+        return [
+            'negocio' => $negocio ? ['id' => (int) $negocio->id, 'nombre' => (string) $negocio->nombre_negocio] : null,
+            'pago_saas' => $pago ? ['id' => (int) $pago] : null,
+        ];
     }
 }

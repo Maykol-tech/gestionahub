@@ -58,7 +58,8 @@
         try { r = await fetch(URL_PULSO, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }); } catch (e) { return; }
         if (!r.ok) return;
         const d = await r.json().catch(() => null); if (!d) return;
-        const ahora = { pedido: d.pedido ? d.pedido.id : 0, comanda: d.comanda ? d.comanda.id : 0 };
+        const ahora = { pedido: d.pedido ? d.pedido.id : 0, comanda: d.comanda ? d.comanda.id : 0,
+            negocio: d.negocio ? d.negocio.id : 0, pago: d.pago_saas ? d.pago_saas.id : 0 };
         if (base) {
             const on = window.Alpine && Alpine.store('sonido') ? Alpine.store('sonido').on : leerOn();
             if (ahora.pedido > base.pedido && d.pedido) {
@@ -69,6 +70,15 @@
                 if (on) tocar(SONIDOS.cocina);
                 Alpine.store('toasts').push('🍳 Nueva comanda en cocina', 'ok');
                 window.dispatchEvent(new CustomEvent('gh-comanda-nueva'));
+            }
+            // Superadmin: negocio nuevo registrado o pago de plan por revisar, sin recargar la página
+            if (ahora.negocio > base.negocio && d.negocio) {
+                if (on) tocar(SONIDOS.pedido);
+                Alpine.store('toasts').push('🎉 Nuevo negocio registrado: ' + d.negocio.nombre, 'ok');
+            }
+            if (ahora.pago > base.pago) {
+                if (on) tocar(SONIDOS.pedido);
+                Alpine.store('toasts').push('💳 Nuevo pago de plan por revisar en Suscripciones', 'ok');
             }
             if (window.gh) gh.badgePedidos(d.pendientes);
         }
