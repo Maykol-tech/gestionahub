@@ -458,7 +458,7 @@ class PedidosPanelController extends DashboardController
             'costo_envio' => (float) $p->costo_envio,
             'igv' => (float) $p->igv,
             'notas' => $p->notas,
-            'programado_para' => $p->programado_para?->format('d/m H:i'),
+            'programado_para' => \App\Support\Hoy::local($p->programado_para)?->format('d/m H:i'),
             'cupon_codigo' => $p->cupon_codigo,
             'puntos_usados' => (int) $p->puntos_usados,
             'lineas' => $p->items->map(fn ($i) => [

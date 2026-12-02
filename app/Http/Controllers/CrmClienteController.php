@@ -74,8 +74,22 @@ class CrmClienteController extends Controller
 
     public function update(Request $request, $id)
     {
-        $cliente = CrmCliente::findOrFail($id);
-        $cliente->update($request->all());
+        $cliente = CrmCliente::query()->where('tenant_id', $request->user()->tenant_id)->findOrFail($id);
+
+        // Solo los datos de contacto: tenant_id, tarjeta_token, puntos o score nunca se toman del request
+        $validated = $request->validate([
+            'nombre' => 'sometimes|required|string|max:120',
+            'telefono' => 'sometimes|nullable|string|max:20',
+            'email' => 'sometimes|nullable|email|max:120',
+            'dni' => 'sometimes|nullable|string|max:15',
+            'direccion' => 'sometimes|nullable|string|max:255',
+            'distrito' => 'sometimes|nullable|string|max:100',
+            'fuente' => 'sometimes|nullable|string|max:50',
+            'notas' => 'sometimes|nullable|string|max:1000',
+        ]);
+
+        $cliente->update($validated);
+
         return response()->json(['success' => true, 'data' => $cliente], 200);
     }
 

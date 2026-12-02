@@ -49,7 +49,7 @@ class InventarioSucursalTest extends TestCase
     {
         StockSucursal::withoutGlobalScopes()->create(['tenant_id' => $this->u->tenant_id, 'producto_id' => $this->p->id, 'sucursal_id' => $this->s->id, 'stock' => 3]);
         $this->actingAs($this->u);
-        \App\Models\AperturaCaja::create(['tenant_id' => $this->u->tenant_id, 'fecha' => today()->toDateString(), 'monto_inicial' => 0]);
+        \App\Models\AperturaCaja::create(['tenant_id' => $this->u->tenant_id, 'fecha' => \App\Support\Hoy::fecha(), 'monto_inicial' => 0]);
 
         $venta = ['metodo_pago' => 'efectivo', 'tipo_comprobante' => 'ticket', 'sucursal_id' => $this->s->id];
         $this->postJson(route('admin.pos.cobrar'), $venta + ['items' => [['producto_id' => $this->p->id, 'cantidad' => 4]]])

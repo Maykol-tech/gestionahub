@@ -4,7 +4,7 @@
 @section('subtitulo', $fechaTexto)
 
 @section('acciones')
-    <input type="date" class="inp inp-date" value="{{ $fecha }}" max="{{ now()->toDateString() }}"
+    <input type="date" class="inp inp-date" value="{{ $fecha }}" max="{{ \App\Support\Hoy::fecha() }}"
            onchange="this.value && gh.ir('{{ route('admin.modulo', 'caja') }}?fecha=' + this.value)" aria-label="Fecha de caja">
     <button class="btn btn-g" x-data @click="$dispatch('exportar-caja')"><x-icon name="download" size="15" /> Exportar</button>
     <a class="btn btn-g" href="{{ route('admin.caja.cierre', ['fecha' => $fecha]) }}"><x-icon name="lock" size="15" /> Apertura y cierre</a>
@@ -182,7 +182,7 @@
                 <div class="grid-2">
                     <div class="field">
                         <label class="lbl" for="g-fecha">Fecha *</label>
-                        <input class="inp" id="g-fecha" type="date" max="{{ now()->toDateString() }}" x-model="g.fecha" :class="{ err: errores.fecha }">
+                        <input class="inp" id="g-fecha" type="date" max="{{ \App\Support\Hoy::fecha() }}" x-model="g.fecha" :class="{ err: errores.fecha }">
                         <div class="ferr" x-show="errores.fecha" x-text="errores.fecha ? errores.fecha[0] : ''"></div>
                     </div>
                     <div class="field">

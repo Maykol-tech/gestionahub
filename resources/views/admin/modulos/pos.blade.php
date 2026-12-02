@@ -99,7 +99,7 @@
         <div class="pos-caja fade-in" x-data="{ monto: '', enviando: false, async abrir() {
                 if (this.monto === '' || Number(this.monto) < 0) { $store.toasts.push('Escribe el monto inicial (puede ser 0)', 'error'); return; }
                 this.enviando = true;
-                const r = await gh.api(@js(route('admin.caja.apertura.guardar')), { method: 'POST', body: { fecha: @js(now()->toDateString()), monto_inicial: this.monto } });
+                const r = await gh.api(@js(route('admin.caja.apertura.guardar')), { method: 'POST', body: { fecha: @js(\App\Support\Hoy::fecha()), monto_inicial: this.monto } });
                 this.enviando = false;
                 if (!r.ok) { $store.toasts.push(r.data.message || 'No se pudo abrir la caja', 'error'); return; }
                 $store.toasts.push(r.data.message); gh.ir(location.pathname, false);

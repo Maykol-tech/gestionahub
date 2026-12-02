@@ -18,7 +18,7 @@ class GastoController extends Controller
             'categoria' => ['required', Rule::in(array_keys(Gasto::CATEGORIAS))],
             'monto' => ['required', 'numeric', 'min:0.01', 'max:9999999'],
             'metodo' => ['required', Rule::in(array_keys(Gasto::METODOS))],
-            'fecha' => ['required', 'date', 'before_or_equal:today'],
+            'fecha' => ['required', 'date', 'before_or_equal:' . \App\Support\Hoy::fecha()],
             'comprobante' => ['nullable', 'string', 'max:120'],
             'notas' => ['nullable', 'string', 'max:500'],
         ], [

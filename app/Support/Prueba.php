@@ -33,7 +33,7 @@ class Prueba
         if (! $tenant) {
             return $vacio;
         }
-        $clave = $tenant->id . '|' . ($tenant->estado ?? '') . '|' . ($tenant->trial_ends_at ?? '');
+        $clave = $tenant->id . '|' . ($tenant->estado ?? '') . '|' . ($tenant->trial_ends_at ?? '') . '|' . ($tenant->suscripcion_hasta ?? '');
         if (isset(self::$cache[$clave])) {
             return self::$cache[$clave];
         }
@@ -49,18 +49,38 @@ class Prueba
                 $r['solo_lectura'] = true;
                 $r['motivo'] = 'prueba';
             }
-        } elseif (($tenant->estado ?? null) === 'activo' && Schema::hasTable('suscripciones_saas')) {
-            // Suscripción con cobro automático que falló y ya pasó la gracia
-            $sus = DB::table('suscripciones_saas')->where('tenant_id', $tenant->id)->orderByDesc('id')->first();
-            if ($sus && $sus->estado === 'vencida' && $sus->vence_at && Carbon::parse($sus->vence_at)->addDays(self::GRACIA)->isPast()) {
+        } elseif (($tenant->estado ?? null) === 'activo') {
+            // Plan pagado (tarjeta, Yape, Plin o transferencia) o extendido a mano por el superadmin.
+            // Vale la fecha más lejana entre la suscripción y tenants.suscripcion_hasta; pasada la gracia, solo lectura.
+            // Sin ninguna fecha (negocio demo o activado a mano) no se bloquea.
+            $fin = self::finPagado($tenant);
+            if ($fin && $fin->copy()->addDays(self::GRACIA)->isPast()) {
                 $r['vencida'] = true;
                 $r['solo_lectura'] = true;
                 $r['motivo'] = 'pago';
-                $r['vence'] = Carbon::parse($sus->vence_at);
+                $r['vence'] = $fin;
             }
         }
 
         return self::$cache[$clave] = $r;
+    }
+
+    /** Hasta cuándo tiene pagado el negocio: la fecha más lejana entre su última suscripción y suscripcion_hasta. */
+    public static function finPagado(object $tenant): ?Carbon
+    {
+        $fechas = [];
+        if (! empty($tenant->suscripcion_hasta)) {
+            $fechas[] = Carbon::parse($tenant->suscripcion_hasta);
+        }
+        if (Schema::hasTable('suscripciones_saas')) {
+            $vence = DB::table('suscripciones_saas')->where('tenant_id', $tenant->id)
+                ->whereIn('estado', ['activa', 'vencida'])->orderByDesc('id')->value('vence_at');
+            if ($vence) {
+                $fechas[] = Carbon::parse($vence);
+            }
+        }
+
+        return $fechas ? collect($fechas)->sortDesc()->first() : null;
     }
 
     public static function limpiarCache(): void

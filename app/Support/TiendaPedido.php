@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +24,19 @@ use Illuminate\Validation\ValidationException;
  */
 class TiendaPedido
 {
+    /** Parámetros que Mercado Pago agrega al volver a la página del pedido: no forman parte de la firma. */
+    public const PARAMS_MERCADOPAGO = ['payment_id', 'status', 'collection_id', 'collection_status', 'external_reference',
+        'payment_type', 'merchant_order_id', 'preference_id', 'site_id', 'processing_mode', 'merchant_account_id'];
+
+    /**
+     * Enlace público de un pedido de la tienda (página del pedido, pagar, tarjeta o captura).
+     * Va firmado: cambiando el número en la URL no se llega al pedido de otra persona.
+     */
+    public static function url(string $slug, string $numero, string $ruta = 'tienda.gracias'): string
+    {
+        return URL::signedRoute($ruta, ['slug' => $slug, 'numero' => $numero]);
+    }
+
     public static function urlImagen(?string $ruta): ?string
     {
         if (! $ruta) {
@@ -105,6 +119,8 @@ class TiendaPedido
         $tenantId = (int) $negocio->id;
         $lineas = [];
         $subtotal = 0.0;
+        // Unidades pedidas por producto o variante: el mismo producto puede venir en varias líneas
+        $pedidas = [];
 
         foreach ((array) ($datos['carrito'] ?? []) as $l) {
             $q = Producto::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('activo', true);
@@ -130,7 +146,8 @@ class TiendaPedido
                 if (! $variante) {
                     throw ValidationException::withMessages(['carrito' => "La opción elegida de {$producto->nombre} ya no está disponible."]);
                 }
-                if ((int) $variante->stock < $cantidad) {
+                $pedidas['v' . $variante->id] = ($pedidas['v' . $variante->id] ?? 0) + $cantidad;
+                if ((int) $variante->stock < $pedidas['v' . $variante->id]) {
                     throw ValidationException::withMessages(['carrito' => (int) $variante->stock > 0
                         ? "Solo quedan {$variante->stock} de {$producto->nombre} ({$variante->nombre})."
                         : "{$producto->nombre} ({$variante->nombre}) se agotó."]);
@@ -142,7 +159,8 @@ class TiendaPedido
                 if ($producto->tiene_variantes && ProductoVariante::withoutGlobalScopes()->where('producto_id', $producto->id)->where('activo', true)->exists()) {
                     throw ValidationException::withMessages(['carrito' => "Elige una opción de {$producto->nombre}."]);
                 }
-                if ((int) $producto->stock < $cantidad) {
+                $pedidas['p' . $producto->id] = ($pedidas['p' . $producto->id] ?? 0) + $cantidad;
+                if ((int) $producto->stock < $pedidas['p' . $producto->id]) {
                     throw ValidationException::withMessages(['carrito' => (int) $producto->stock > 0
                         ? "Solo quedan {$producto->stock} de {$producto->nombre}."
                         : "{$producto->nombre} se agotó."]);
@@ -255,7 +273,8 @@ class TiendaPedido
             if (! $valido) {
                 throw ValidationException::withMessages(['programado_para' => 'Elige un horario disponible.']);
             }
-            $programado = Carbon::createFromFormat('Y-m-d H:i', $datos['programado_para']);
+            // La franja está en hora de Lima; se guarda en UTC como el resto de fechas
+            $programado = Hoy::desdeLocal($datos['programado_para']);
         } elseif (! $config['abierta']) {
             throw ValidationException::withMessages(['programado_para' => $config['programar']
                 ? 'Ahora estamos cerrados. Elige para cuándo quieres tu pedido.'
@@ -287,7 +306,7 @@ class TiendaPedido
                 'lat_entrega' => $datos['lat'] ?? null, 'lng_entrega' => $datos['lng'] ?? null,
                 'zona_id' => $c['zona']->id ?? null,
                 'notas' => trim('Entrega: ' . $entrega->nombre . ($c['zona'] ? ' · Zona: ' . $c['zona']->nombre : '')
-                    . ($programado ? ' · Programado: ' . $programado->format('d/m H:i') : '') . (! empty($datos['notas']) ? ' · ' . $datos['notas'] : '')),
+                    . ($programado ? ' · Programado: ' . Hoy::local($programado)->format('d/m H:i') : '') . (! empty($datos['notas']) ? ' · ' . $datos['notas'] : '')),
                 'metodo_pago' => $datos['metodo_pago'], 'pagado' => false,
                 'cliente_id' => $cliente->id, 'cliente_nombre' => $datos['nombre'], 'cliente_telefono' => $telefono,
                 'forma_entrega_id' => $entrega->id, 'programado_para' => $programado,
@@ -300,10 +319,17 @@ class TiendaPedido
                     'nombre' => $l['nombre'], 'variante_nombre' => $l['variante_nombre'], 'cantidad' => $l['cantidad'],
                     'precio_unit' => $l['unitario'], 'subtotal' => $l['subtotal'], 'peso_kg' => $l['peso'],
                 ]);
+                // Descuento con piso: si otra compra se llevó el stock, no se actualiza ninguna fila y se cancela todo
+                $afectadas = 1;
                 if ($l['variante']) {
-                    $l['variante']->decrement('stock', $l['cantidad']);
+                    $afectadas = ProductoVariante::withoutGlobalScopes()->whereKey($l['variante_id'])
+                        ->where('stock', '>=', $l['cantidad'])->decrement('stock', $l['cantidad']);
                 } elseif (! $l['kilo']) {
-                    $l['producto']->decrement('stock', $l['cantidad']);
+                    $afectadas = Producto::withoutGlobalScopes()->whereKey($l['producto_id'])
+                        ->where('stock', '>=', $l['cantidad'])->decrement('stock', $l['cantidad']);
+                }
+                if (! $afectadas) {
+                    throw ValidationException::withMessages(['carrito' => "Ya no hay stock suficiente de {$l['nombre']}. Revisa tu carrito."]);
                 }
             }
 
@@ -337,8 +363,8 @@ class TiendaPedido
         $s = $config['moneda']['simbolo'];
         $items = $pedido->items->map(fn ($i) => "• {$i->cantidad} x {$i->nombre}")->join("\n");
         $texto = "¡Hola {$pedido->cliente_nombre}! Recibimos tu pedido {$pedido->numero} en {$negocio->nombre_negocio} 🙌\n\n{$items}\n\nTotal: {$s} " . number_format((float) $pedido->total, 2)
-            . ($pedido->programado_para ? "\nPara: " . $pedido->programado_para->locale('es')->translatedFormat('l d \\a \\l\\a\\s H:i') : '')
-            . "\n\nTe avisamos cuando esté en camino. Sigue tu pedido aquí: " . route('tienda.gracias', [$negocio->slug, $pedido->numero]);
+            . ($pedido->programado_para ? "\nPara: " . Hoy::local($pedido->programado_para)->locale('es')->translatedFormat('l d \\a \\l\\a\\s H:i') : '')
+            . "\n\nTe avisamos cuando esté en camino. Sigue tu pedido aquí: " . self::url($negocio->slug, $pedido->numero);
         try {
             $ok = WhatsAppNegocio::enviarTexto($conexion, (strlen($t = (string) $pedido->cliente_telefono) === 9 ? '51' . $t : $t), $texto, 'pedido_tienda');
             $pedido->forceFill(['whatsapp_ok' => (bool) $ok])->saveQuietly();

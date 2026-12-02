@@ -14,10 +14,12 @@ class Finanzas
     /** Ingresos cobrados entre dos fechas: pedidos pagados mas ventas del POS. */
     public static function ingresos(Carbon $desde, Carbon $hasta): float
     {
+        // Días completos de Lima, convertidos a UTC (created_at se guarda en UTC)
+        $rango = Hoy::rangoEntre($desde, $hasta);
         $pedidos = (float) Pedido::query()->where('pagado', true)
-            ->whereBetween('created_at', [$desde, $hasta])->sum('total');
+            ->whereBetween('created_at', $rango)->sum('total');
 
-        $pos = (float) VentaPos::query()->vigentes()->whereBetween('created_at', [$desde, $hasta])->sum('total');
+        $pos = (float) VentaPos::query()->vigentes()->whereBetween('created_at', $rango)->sum('total');
 
         // Ingresos registrados a mano (GEST-66)
         $manuales = (float) IngresoManual::query()
@@ -38,7 +40,7 @@ class Finanzas
         $filas = [];
 
         for ($i = $meses - 1; $i >= 0; $i--) {
-            $inicio = now()->subMonths($i)->startOfMonth();
+            $inicio = Hoy::ahora()->subMonthsNoOverflow($i)->startOfMonth();
             $fin = $inicio->copy()->endOfMonth();
 
             $ingresos = self::ingresos($inicio, $fin);
@@ -77,7 +79,7 @@ class Finanzas
     /** Mes en curso (hasta hoy) frente al mismo tramo del mes anterior: ingresos, gastos, utilidad y margen. */
     public static function resumenMes(): array
     {
-        $hoy = now();
+        $hoy = Hoy::ahora();
         $calc = function (Carbon $ini, Carbon $fin) {
             $ing = self::ingresos($ini, $fin);
             $gas = self::gastos($ini, $fin);
@@ -105,7 +107,7 @@ class Finanzas
     /** Mes actual frente al mes anterior, hasta el mismo dia. */
     public static function comparativoMes(): array
     {
-        $hoy = now();
+        $hoy = Hoy::ahora();
         $actualIni = $hoy->copy()->startOfMonth();
         $actualFin = $hoy->copy()->endOfDay();
         $anteriorIni = $hoy->copy()->subMonthNoOverflow()->startOfMonth();

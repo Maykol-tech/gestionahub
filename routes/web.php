@@ -164,8 +164,9 @@ Route::post('/tienda/{slug}/cotizar', [TiendaPublicaController::class, 'cotizar'
     ->where('slug', '[a-z0-9-]+')->middleware('throttle:tienda-cotizar');
 Route::post('/tienda/{slug}/pedido', [TiendaPublicaController::class, 'pedido'])->name('tienda.pedido')
     ->where('slug', '[a-z0-9-]+')->middleware('throttle:tienda-pedido');
+// Páginas de un pedido: los enlaces van firmados (TiendaPedido::url) y solo abren pedidos del canal tienda
 Route::get('/tienda/{slug}/pedido/{numero}', [TiendaPublicaController::class, 'gracias'])->name('tienda.gracias')
-    ->where('slug', '[a-z0-9-]+')->where('numero', '[A-Z]-[0-9A-Z-]+');
+    ->where('slug', '[a-z0-9-]+')->where('numero', '[A-Z]-[0-9A-Z-]+')->middleware('throttle:60,1');
 Route::get('/tienda/{slug}/pedido/{numero}/pagar', [TiendaPublicaController::class, 'pagarMercadoPago'])->name('tienda.mp.pagar')
     ->where('slug', '[a-z0-9-]+')->where('numero', '[A-Z]-[0-9A-Z-]+')->middleware('throttle:20,1');
 Route::post('/tienda/{slug}/pedido/{numero}/tarjeta', [TiendaPublicaController::class, 'cobrarTarjeta'])->name('tienda.mp.cobrar')
@@ -372,11 +373,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'tenant.active', 'mo
     Route::put('/entregas/{entrega}', [TiendaAdminController::class, 'actualizarEntrega'])->whereNumber('entrega')->name('entregas.actualizar');
     Route::post('/entregas/{entrega}/alternar', [TiendaAdminController::class, 'alternarEntrega'])->whereNumber('entrega')->name('entregas.alternar');
     Route::delete('/entregas/{entrega}', [TiendaAdminController::class, 'eliminarEntrega'])->whereNumber('entrega')->name('entregas.eliminar');
-    Route::get('/tienda/contenido', [TiendaAdminController::class, 'contenido'])->name('tienda.contenido');
-    Route::post('/tienda/contenido', [TiendaAdminController::class, 'guardarContenido'])->name('tienda.contenido.guardar');
-    Route::post('/tienda/cupones', [TiendaAdminController::class, 'guardarCupon'])->name('tienda.cupones.guardar');
-    Route::post('/tienda/cupones/{cupon}/alternar', [TiendaAdminController::class, 'alternarCupon'])->whereNumber('cupon')->name('tienda.cupones.alternar');
-    Route::delete('/tienda/cupones/{cupon}', [TiendaAdminController::class, 'eliminarCupon'])->whereNumber('cupon')->name('tienda.cupones.eliminar');
+    // Contenido, cobros (Yape, Plin, Mercado Pago) y cupones de la tienda: solo el admin.
+    // El vendedor tiene el módulo "tienda" para atender pedidos, pero no puede cambiar a dónde se paga.
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/tienda/contenido', [TiendaAdminController::class, 'contenido'])->name('tienda.contenido');
+        Route::post('/tienda/contenido', [TiendaAdminController::class, 'guardarContenido'])->name('tienda.contenido.guardar');
+        Route::post('/tienda/cupones', [TiendaAdminController::class, 'guardarCupon'])->name('tienda.cupones.guardar');
+        Route::post('/tienda/cupones/{cupon}/alternar', [TiendaAdminController::class, 'alternarCupon'])->whereNumber('cupon')->name('tienda.cupones.alternar');
+        Route::delete('/tienda/cupones/{cupon}', [TiendaAdminController::class, 'eliminarCupon'])->whereNumber('cupon')->name('tienda.cupones.eliminar');
+    });
 
     // Pagos manuales (Yape, Plin, transferencia) y carritos sin pagar (/admin/pagos)
     Route::get('/pagos', [PagosController::class, 'pagina'])->name('pagos');

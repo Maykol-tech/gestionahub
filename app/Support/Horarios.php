@@ -39,7 +39,7 @@ class Horarios
     /** Dice si el negocio esta abierto en el momento indicado. */
     public static function abiertoAhora(?array $horarios, ?Carbon $ahora = null): bool
     {
-        $ahora = $ahora ?? now();
+        $ahora = $ahora ?? Hoy::ahora();
         $lista = $horarios ? self::normalizar($horarios) : self::porDefecto();
         $dia = collect($lista)->firstWhere('dia', (int) $ahora->dayOfWeek);
 
@@ -55,7 +55,7 @@ class Horarios
     /** GEST-104: próxima vez que abre (hoy más tarde o los días siguientes). Null si nunca abre. */
     public static function proximaApertura(?array $horarios, ?Carbon $desde = null): ?Carbon
     {
-        $desde = $desde ?? now();
+        $desde = $desde ?? Hoy::ahora();
         $lista = collect($horarios ? self::normalizar($horarios) : self::porDefecto());
         for ($i = 0; $i < 8; $i++) {
             $dia = $desde->copy()->addDays($i);
@@ -80,7 +80,7 @@ class Horarios
      */
     public static function franjas(?array $horarios, int $dias = 3, int $margenMin = 45, ?Carbon $desde = null): array
     {
-        $desde = ($desde ?? now())->copy();
+        $desde = ($desde ?? Hoy::ahora())->copy();
         $minimo = $desde->copy()->addMinutes($margenMin);
         $lista = collect($horarios ? self::normalizar($horarios) : self::porDefecto());
         $franjas = [];

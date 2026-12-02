@@ -38,7 +38,8 @@ class TiendaOnlineTest extends TestCase
     {
         parent::setUp();
         // Miércoles 11 de noviembre de 2026, 12:00 (abierto con el horario por defecto 9 a 19)
-        $this->travelTo(Carbon::parse('2026-11-11 12:00'));
+        // Horas del negocio (Lima): al mediodía está abierto
+        $this->travelTo(Carbon::parse('2026-11-11 12:00', 'America/Lima'));
         $this->tenant = Tenant::create(['nombre_negocio' => 'Bodega Sol', 'email' => uniqid() . '@test.pe', 'estado' => 'activo']);
         $this->tenant->slug = 'bodega-sol';
         $this->tenant->save();
@@ -150,12 +151,15 @@ class TiendaOnlineTest extends TestCase
 
     public function test_cerrado_exige_programar_el_pedido(): void
     {
-        $this->travelTo(Carbon::parse('2026-11-11 22:00'));
+        $this->travelTo(Carbon::parse('2026-11-11 22:00', 'America/Lima'));
         $this->pedir()->assertStatus(422)->assertJsonValidationErrors('programado_para');
         $this->pedir(['programado_para' => '2026-11-11 23:30'])->assertStatus(422)->assertJsonValidationErrors('programado_para');
 
         $r = $this->pedir(['programado_para' => '2026-11-12 10:00'])->assertOk();
-        $this->assertSame('2026-11-12 10:00', Pedido::withoutGlobalScopes()->where('numero', $r->json('numero'))->first()->programado_para->format('Y-m-d H:i'));
+        $programado = Pedido::withoutGlobalScopes()->where('numero', $r->json('numero'))->first()->programado_para;
+        // Se guarda en UTC (15:00) y se muestra en hora de Lima (10:00)
+        $this->assertSame('2026-11-12 15:00', $programado->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-12 10:00', \App\Support\Hoy::local($programado)->format('Y-m-d H:i'));
     }
 
     public function test_metodo_de_pago_debe_estar_habilitado(): void

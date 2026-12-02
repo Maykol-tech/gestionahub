@@ -15,13 +15,15 @@ class Caja
 {
     public static function resumen(Carbon $dia): array
     {
+        // created_at se guarda en UTC: se filtra por el día de Lima convertido a UTC
+        $rango = Hoy::rango($dia);
         $pedidos = Pedido::query()->where('pagado', true)
-            ->whereDate('created_at', $dia)
+            ->whereBetween('created_at', $rango)
             ->get(['metodo_pago', 'total']);
 
-        $ventasPos = VentaPos::query()->vigentes()->whereDate('created_at', $dia)->get(['metodo_pago', 'total']);
+        $ventasPos = VentaPos::query()->vigentes()->whereBetween('created_at', $rango)->get(['metodo_pago', 'total']);
 
-        $gastos = Gasto::query()->whereDate('fecha', $dia)->get(['metodo', 'monto']);
+        $gastos = Gasto::query()->whereDate('fecha', $dia->toDateString())->get(['metodo', 'monto']);
 
         $porMetodo = [];
         foreach ($pedidos->concat($ventasPos) as $v) {
@@ -59,7 +61,7 @@ class Caja
     /** Estado de la caja de un dia (GEST-67): abierta, cerrada o sin_abrir. */
     public static function estado(?Carbon $dia = null): string
     {
-        $dia ??= now();
+        $dia ??= Hoy::ahora();
         if (\App\Models\CierreCaja::query()->whereDate('fecha', $dia->toDateString())->exists()) {
             return 'cerrada';
         }

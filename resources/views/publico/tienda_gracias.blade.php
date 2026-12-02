@@ -106,7 +106,7 @@
             @elseif ($pagoReportado && $pagoReportado->estado === 'rechazado')
                 <div class="rechazado">No pudimos confirmar el pago que enviaste. Revisa el monto y vuelve a subir la captura, o escribe al negocio.</div>
             @endif
-            <form class="subir" method="POST" action="{{ route('tienda.pago.reportar', [$neg['slug'], $pedido->numero]) }}" enctype="multipart/form-data">
+            <form class="subir" method="POST" action="{{ \App\Support\TiendaPedido::url($neg['slug'], $pedido->numero, 'tienda.pago.reportar') }}" enctype="multipart/form-data">
                 @csrf
                 <div class="subir-ttl">{{ ($pagoReportado && $pagoReportado->estado === 'pendiente') ? '¿Te equivocaste de foto? Puedes cambiarla' : 'Cuando pagues, sube aquí tu captura' }}</div>
                 <label class="archivo">
@@ -133,9 +133,9 @@
             @if ($mpFormulario)
                 <p style="font-size:14px;color:var(--fg2);margin:6px 0 0;">Monto: <b class="num">{{ $f($pedido->total) }}</b></p>
                 @include('publico._mp_formulario', ['mpKey' => $mpFormulario, 'mpMonto' => $pedido->total, 'mpColor' => $color,
-                    'mpUrl' => route('tienda.mp.cobrar', [$neg['slug'], $pedido->numero]), 'mpAlternativa' => route('tienda.mp.pagar', [$neg['slug'], $pedido->numero])])
+                    'mpUrl' => \App\Support\TiendaPedido::url($neg['slug'], $pedido->numero, 'tienda.mp.cobrar'), 'mpAlternativa' => \App\Support\TiendaPedido::url($neg['slug'], $pedido->numero, 'tienda.mp.pagar')])
             @else
-                <a class="btn" href="{{ route('tienda.mp.pagar', [$neg['slug'], $pedido->numero]) }}" style="background:#009EE3;color:#fff;">Pagar {{ $f($pedido->total) }} con tarjeta</a>
+                <a class="btn" href="{{ \App\Support\TiendaPedido::url($neg['slug'], $pedido->numero, 'tienda.mp.pagar') }}" style="background:#009EE3;color:#fff;">Pagar {{ $f($pedido->total) }} con tarjeta</a>
             @endif
         </div>
     @elseif ($pedido->pagado && $pedido->estado !== 'cancelado')
@@ -164,7 +164,7 @@
         <h2>Entrega y pago</h2>
         <div class="dato"><span>{{ $pedido->tipo === 'delivery' ? '🛵' : '🏪' }}</span><span>{{ $pedido->tipo === 'delivery' ? ($pedido->direccion_entrega ?: 'Delivery') : 'Recojo en ' . ($neg['direccion'] ?: 'el local') }}</span></div>
         @if ($pedido->programado_para)
-            <div class="dato"><span>🗓️</span><span>Programado para <b>{{ $pedido->programado_para->locale('es')->translatedFormat('l d \d\e F, H:i') }}</b></span></div>
+            <div class="dato"><span>🗓️</span><span>Programado para <b>{{ \App\Support\Hoy::local($pedido->programado_para)->locale('es')->translatedFormat('l d \d\e F, H:i') }}</b></span></div>
         @endif
         <div class="dato"><span>{{ $pago['icono'] ?? '💵' }}</span><span>{{ $pago['nombre'] ?? ucfirst((string) $pedido->metodo_pago) }}{{ $pedido->pagado ? ' · Pagado ✓' : '' }}</span></div>
 

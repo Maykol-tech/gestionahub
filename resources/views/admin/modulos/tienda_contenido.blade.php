@@ -242,14 +242,14 @@
                 <div><label class="lbl" for="valor" x-text="tipo === 'porcentaje' ? 'Descuento (%)' : 'Descuento (S/)'"></label><input class="inp" id="valor" name="valor" type="number" step="0.01" min="0.01" :max="tipo === 'porcentaje' ? 100 : 99999" required value="{{ old('valor') }}"></div>
                 <div><label class="lbl" for="minimo">Compra mínima (S/)</label><input class="inp" id="minimo" name="minimo" type="number" step="0.01" min="0" value="{{ old('minimo', 0) }}"></div>
                 <div><label class="lbl" for="usos_max">Máximo de usos</label><input class="inp" id="usos_max" name="usos_max" type="number" min="1" value="{{ old('usos_max') }}" placeholder="Sin límite"></div>
-                <div><label class="lbl" for="vence">Vence</label><input class="inp" id="vence" name="vence" type="date" min="{{ now()->toDateString() }}" value="{{ old('vence') }}"></div>
+                <div><label class="lbl" for="vence">Vence</label><input class="inp" id="vence" name="vence" type="date" min="{{ \App\Support\Hoy::fecha() }}" value="{{ old('vence') }}"></div>
                 <div style="grid-column:1 / -1;"><button class="btn btn-p" type="submit">Crear cupón</button></div>
             </form>
         </div>
         <div class="panel sec-t">
             <h3>Tus cupones</h3>
             @forelse ($cupones as $cu)
-                @php $vencido = $cu->vence && $cu->vence < now()->toDateString(); $agotado = $cu->usos_max && $cu->usos >= $cu->usos_max; @endphp
+                @php $vencido = $cu->vence && $cu->vence < \App\Support\Hoy::fecha(); $agotado = $cu->usos_max && $cu->usos >= $cu->usos_max; @endphp
                 <div class="cup {{ ! $cu->activo || $vencido || $agotado ? 'off' : '' }}">
                     <code>{{ $cu->codigo }}</code>
                     <span style="flex:1;">{{ $cu->tipo === 'porcentaje' ? rtrim(rtrim(number_format($cu->valor, 2), '0'), '.') . '%' : 'S/ ' . number_format($cu->valor, 2) }}

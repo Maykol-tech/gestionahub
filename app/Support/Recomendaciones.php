@@ -132,7 +132,7 @@ class Recomendaciones
         }
         $prog = $pendientes->whereNotNull('programado_para')->sortBy('programado_para')->first();
         if ($prog) {
-            $puntos[] = ($prog->cliente_nombre ?: 'Pedido #' . $prog->numero) . ' pidió entrega para las ' . \Carbon\Carbon::parse($prog->programado_para)->format('H:i') . '. Ponlo primero en la ruta.';
+            $puntos[] = ($prog->cliente_nombre ?: 'Pedido #' . $prog->numero) . ' pidió entrega para las ' . \App\Support\Hoy::local($prog->programado_para)->format('H:i') . '. Ponlo primero en la ruta.';
         }
         $sinRep = $pendientes->whereNull('repartidor_id')->count();
         if ($sinRep > 0) {

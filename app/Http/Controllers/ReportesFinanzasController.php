@@ -28,7 +28,7 @@ class ReportesFinanzasController extends DashboardController
 
         $extra = $tipo === 'rentabilidad' ? [
             'resumen' => Finanzas::resumenMes(),
-            'categorias' => Finanzas::gastosPorCategoria(now()->startOfMonth(), now()->endOfDay()),
+            'categorias' => Finanzas::gastosPorCategoria(\App\Support\Hoy::ahora()->startOfMonth(), \App\Support\Hoy::ahora()->endOfDay()),
         ] : [];
 
         return view('admin.modulos.reportes_finanzas', $extra + [

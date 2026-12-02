@@ -124,7 +124,7 @@ class MercadoPagoTienda
     public static function enlacePago(object $negocio, Pedido $pedido): ?string
     {
         return self::preferencia($negocio, $pedido->numero, 'Pedido ' . $pedido->numero . ' · ' . $negocio->nombre_negocio,
-            (float) $pedido->total, $negocio->id . ':' . $pedido->id, route('tienda.gracias', [$negocio->slug, $pedido->numero]));
+            (float) $pedido->total, $negocio->id . ':' . $pedido->id, TiendaPedido::url($negocio->slug, $pedido->numero));
     }
 
     /** GEST-57: pagar con tarjeta el cobro de una suscripción de cliente. */

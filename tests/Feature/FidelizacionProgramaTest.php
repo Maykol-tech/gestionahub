@@ -41,7 +41,7 @@ class FidelizacionProgramaTest extends TestCase
             'tenant_id' => $this->tenant->id, 'nombre' => 'Pollo entero', 'slug' => 'pollo', 'precio' => 100, 'stock' => 20, 'stock_minimo' => 0, 'activo' => true,
         ]);
         $this->cliente = CrmCliente::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'nombre' => 'Luis Pérez', 'telefono' => '987654321', 'activo' => true]);
-        \App\Models\AperturaCaja::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'fecha' => now()->toDateString(), 'monto_inicial' => 100, 'abierto_por' => 'Ana']);
+        \App\Models\AperturaCaja::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'fecha' => \App\Support\Hoy::fecha(), 'monto_inicial' => 100, 'abierto_por' => 'Ana']);
         Http::fake();
         AjustesNegocio::guardar($this->tenant->id, ['fid_puntos_por_sol' => 1, 'fid_valor_punto' => 0.1, 'fid_tope_pct' => 30, 'fid_activo' => true]);
     }
@@ -117,7 +117,7 @@ class FidelizacionProgramaTest extends TestCase
 
         // Vuelve a comprar → queda registrado
         $this->travel(1)->days();
-        \App\Models\AperturaCaja::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'fecha' => now()->toDateString(), 'monto_inicial' => 50, 'abierto_por' => 'Ana']);
+        \App\Models\AperturaCaja::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'fecha' => \App\Support\Hoy::fecha(), 'monto_inicial' => 50, 'abierto_por' => 'Ana']);
         $this->actingAs($this->admin)->postJson(route('admin.pos.cobrar'), [
             'items' => [['producto_id' => $this->producto()->id, 'cantidad' => 1]], 'metodo_pago' => 'yape', 'tipo_comprobante' => 'ticket', 'cliente_id' => $this->cliente->id,
         ])->assertOk();

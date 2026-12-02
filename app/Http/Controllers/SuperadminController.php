@@ -104,9 +104,9 @@ class SuperadminController extends Controller
 
         $negocio = Tenant::query()->findOrFail($id);
 
-        $base = $negocio->suscripcion_hasta && $negocio->suscripcion_hasta->isFuture()
-            ? $negocio->suscripcion_hasta
-            : now();
+        // Se suma desde lo que ya tenga pagado (suscripción o extensión anterior) o, si ya venció, desde hoy
+        $pagado = \App\Support\Prueba::finPagado($negocio);
+        $base = $pagado && $pagado->isFuture() ? $pagado : now();
 
         $cambios = ['suscripcion_hasta' => $base->copy()->addDays((int) $datos['dias']), 'estado' => 'activo'];
 
@@ -115,6 +115,7 @@ class SuperadminController extends Controller
         }
 
         $negocio->update($cambios);
+        \App\Support\Prueba::limpiarCache();
 
         return response()->json([
             'success' => true,

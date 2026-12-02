@@ -65,7 +65,7 @@ class RepartosController extends DashboardController
                 'total' => (float) $p->total,
                 'pagado' => (bool) $p->pagado,
                 'metodo' => $p->metodo_pago,
-                'programado' => $p->programado_para ? \Carbon\Carbon::parse($p->programado_para)->format('H:i') : null,
+                'programado' => $p->programado_para ? \App\Support\Hoy::local($p->programado_para)->format('H:i') : null,
             ])->values();
 
         return view('admin.modulos.repartos', [

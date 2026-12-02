@@ -34,7 +34,7 @@ class ModuloAPosSeguridadTest extends TestCase
         $this->producto = Producto::withoutGlobalScopes()->create([
             'tenant_id' => $tenant->id, 'nombre' => 'Gaseosa 1L', 'slug' => 'gaseosa-1l', 'precio' => 5.90, 'stock' => 20, 'stock_minimo' => 2, 'activo' => true,
         ]);
-        \App\Models\AperturaCaja::withoutGlobalScopes()->create(['tenant_id' => $tenant->id, 'fecha' => now()->toDateString(), 'monto_inicial' => 100, 'abierto_por' => 'Ana Admin']);
+        \App\Models\AperturaCaja::withoutGlobalScopes()->create(['tenant_id' => $tenant->id, 'fecha' => \App\Support\Hoy::fecha(), 'monto_inicial' => 100, 'abierto_por' => 'Ana Admin']);
         Http::fake(); // nada debe salir a Nubefact en modo simulado
     }
 

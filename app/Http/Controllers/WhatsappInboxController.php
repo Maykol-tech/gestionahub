@@ -24,7 +24,8 @@ class WhatsappInboxController extends DashboardController
             'sesiones' => WhatsappSesion::query()->orderByDesc('ultimo_mensaje_at')->limit(50)->get(),
             'telefono' => $telefono,
             'hilo' => $telefono
-                ? WhatsappMensaje::query()->where('telefono', $telefono)->orderBy('id')->limit(200)->get()
+                ? WhatsappMensaje::query()->where('tenant_id', (int) $request->user()->tenant_id)
+                    ->where('telefono', $telefono)->orderBy('id')->limit(200)->get()
                 : collect(),
             'conectado' => WhatsappConexion::query()->where('activo', true)->exists(),
         ]);

@@ -230,7 +230,9 @@ class LandingSuscripcionTest extends TestCase
         }
         $this->assertSame('vencida', DB::table('suscripciones_saas')->value('estado'));
         $this->assertSame(3, DB::table('pagos_saas')->where('estado', 'fallido')->count());
+        // activar() deja la misma fecha en la suscripción y en tenants.suscripcion_hasta: se atrasan las dos
         DB::table('suscripciones_saas')->update(['vence_at' => now()->subDays(Prueba::GRACIA + 1)]);
+        DB::table('tenants')->where('id', $u->tenant_id)->update(['suscripcion_hasta' => now()->subDays(Prueba::GRACIA + 1)]);
         Prueba::limpiarCache();
         $this->assertTrue(Prueba::de($u->tenant->fresh())['solo_lectura']);
     }

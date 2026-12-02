@@ -152,31 +152,31 @@ class TiendaPublicaController extends Controller
 
         $pedido = TiendaPedido::crear($negocio, $datos);
         $url = $pedido->metodo_pago === 'mercadopago'
-            ? route('tienda.mp.pagar', ['slug' => $slug, 'numero' => $pedido->numero])
-            : route('tienda.gracias', ['slug' => $slug, 'numero' => $pedido->numero]);
+            ? TiendaPedido::url($slug, $pedido->numero, 'tienda.mp.pagar')
+            : TiendaPedido::url($slug, $pedido->numero);
 
         return $request->expectsJson() ? response()->json(['ok' => true, 'numero' => $pedido->numero, 'url' => $url]) : redirect()->to($url);
     }
 
     /** Lleva al cliente a pagar con tarjeta en Mercado Pago. */
-    public function pagarMercadoPago(string $slug, string $numero): \Illuminate\Http\RedirectResponse
+    public function pagarMercadoPago(\Illuminate\Http\Request $request, string $slug, string $numero): \Illuminate\Http\RedirectResponse
     {
         $negocio = $this->negocio($slug);
-        $pedido = Pedido::withoutGlobalScopes()->where('tenant_id', $negocio->id)->where('numero', $numero)->firstOrFail();
+        $pedido = $this->pedidoFirmado($request, $negocio, $numero);
         if ($pedido->pagado || $pedido->estado === 'cancelado' || $pedido->metodo_pago !== 'mercadopago') {
-            return redirect()->route('tienda.gracias', [$slug, $numero]);
+            return redirect()->to(TiendaPedido::url($slug, $numero));
         }
         $enlace = \App\Support\MercadoPagoTienda::enlacePago($negocio, $pedido);
 
         return $enlace ? redirect()->away($enlace)
-            : redirect()->route('tienda.gracias', [$slug, $numero])->with('mp_error', 'No pudimos abrir Mercado Pago. Intenta de nuevo en un momento o escribe al negocio.');
+            : redirect()->to(TiendaPedido::url($slug, $numero))->with('mp_error', 'No pudimos abrir Mercado Pago. Intenta de nuevo en un momento o escribe al negocio.');
     }
 
     /** Formulario de tarjeta dentro de la tienda: el navegador manda el token de la tarjeta, nunca el número. */
     public function cobrarTarjeta(\Illuminate\Http\Request $request, string $slug, string $numero): \Illuminate\Http\JsonResponse
     {
         $negocio = $this->negocio($slug);
-        $pedido = Pedido::withoutGlobalScopes()->where('tenant_id', $negocio->id)->where('numero', $numero)->firstOrFail();
+        $pedido = $this->pedidoFirmado($request, $negocio, $numero);
         if ($pedido->pagado) {
             return response()->json(['estado' => 'approved', 'mensaje' => 'Este pedido ya está pagado.']);
         }
@@ -199,11 +199,12 @@ class TiendaPublicaController extends Controller
     public function gracias(\Illuminate\Http\Request $request, string $slug, string $numero): View
     {
         $negocio = $this->negocio($slug);
+        $pedido = $this->pedidoFirmado($request, $negocio, $numero);
         // Vuelta desde Mercado Pago: se confirma consultando el pago (no se confía en la URL)
         if ($request->filled('payment_id') && $request->query('payment_id') !== 'null') {
             \App\Support\MercadoPagoTienda::verificar((int) $negocio->id, (string) $request->query('payment_id'));
         }
-        $pedido = Pedido::withoutGlobalScopes()->where('tenant_id', $negocio->id)->where('numero', $numero)->with('items')->firstOrFail();
+        $pedido->refresh()->load('items');
         $config = TiendaConfig::de($negocio);
 
         $texto = "Hola, hice el pedido {$pedido->numero} en la tienda online por {$config['moneda']['simbolo']} " . number_format((float) $pedido->total, 2) . '.';
@@ -226,7 +227,7 @@ class TiendaPublicaController extends Controller
     public function reportarPago(\Illuminate\Http\Request $request, string $slug, string $numero): \Illuminate\Http\RedirectResponse
     {
         $negocio = $this->negocio($slug);
-        $pedido = Pedido::withoutGlobalScopes()->where('tenant_id', $negocio->id)->where('numero', $numero)->firstOrFail();
+        $pedido = $this->pedidoFirmado($request, $negocio, $numero);
         abort_if($pedido->pagado || $pedido->estado === 'cancelado', 422, 'Este pedido ya no necesita pago.');
         abort_unless(in_array($pedido->metodo_pago, ['yape', 'plin', 'transferencia'], true), 422);
 
@@ -255,7 +256,19 @@ class TiendaPublicaController extends Controller
             ]);
         }
 
-        return redirect()->route('tienda.gracias', [$slug, $numero])->with('pago_enviado', true);
+        return redirect()->to(TiendaPedido::url($slug, $numero))->with('pago_enviado', true);
+    }
+
+    /**
+     * Pedido de la tienda al que apunta un enlace firmado. Sin firma válida (número adivinado o URL alterada) = 403.
+     * Solo pedidos del canal tienda: los del panel (P-0001...) nunca se muestran en público.
+     */
+    private function pedidoFirmado(\Illuminate\Http\Request $request, object $negocio, string $numero): Pedido
+    {
+        abort_unless($request->hasValidSignatureWhileIgnoring(TiendaPedido::PARAMS_MERCADOPAGO), 403, 'Este enlace no es válido. Ábrelo desde el mensaje de tu pedido.');
+
+        return Pedido::withoutGlobalScopes()->where('tenant_id', $negocio->id)->where('canal', 'tienda')
+            ->where('numero', $numero)->firstOrFail();
     }
 
     /** GEST-112: sitemap.xml de la tienda. */

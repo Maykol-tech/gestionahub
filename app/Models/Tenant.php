@@ -21,6 +21,11 @@ class Tenant extends Model
         'plan_id',
         'estado',
         'trial_ends_at',
+        'suscripcion_hasta',
+    ];
+
+    protected $casts = [
+        'suscripcion_hasta' => 'datetime',
     ];
 
     // Relación: Un tenant tiene muchos usuarios

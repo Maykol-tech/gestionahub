@@ -47,12 +47,12 @@ class MercadoPagoTiendaTest extends TestCase
             'api.mercadopago.com/v1/payments/555' => Http::response(['status' => 'approved', 'external_reference' => '777:' . $this->pedido->id, 'transaction_amount' => 40]),
         ]);
 
-        $this->get(route('tienda.gracias', ['bodega-sol', 'T-1-MPAG']))->assertOk()->assertSee('Paga con tarjeta');
-        $this->get(route('tienda.mp.pagar', ['bodega-sol', 'T-1-MPAG']))->assertRedirect('https://mp/sandbox');
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.gracias'))->assertOk()->assertSee('Paga con tarjeta');
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.mp.pagar'))->assertRedirect('https://mp/sandbox');
         Http::assertSent(fn ($r) => str_contains($r->url(), 'preferences') && $r['external_reference'] === $this->t->id . ':' . $this->pedido->id && $r->hasHeader('Authorization', 'Bearer TEST-123-abc'));
 
         // Un pago de otro negocio no sirve
-        $this->get(route('tienda.gracias', ['bodega-sol', 'T-1-MPAG']) . '?payment_id=555&status=approved');
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.gracias') . '&payment_id=555&status=approved');
         $this->assertFalse((bool) $this->pedido->fresh()->pagado);
 
         // El aviso (webhook) confirma consultando a Mercado Pago
@@ -60,6 +60,6 @@ class MercadoPagoTiendaTest extends TestCase
         $p = $this->pedido->fresh();
         $this->assertTrue((bool) $p->pagado);
         $this->assertSame('MP 999', $p->pago_ref);
-        $this->get(route('tienda.gracias', ['bodega-sol', 'T-1-MPAG']))->assertSee('Tu pago está confirmado');
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.gracias'))->assertSee('Tu pago está confirmado');
     }
 }

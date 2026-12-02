@@ -40,8 +40,8 @@ class MercadoPagoFormularioTest extends TestCase
 
     public function test_sin_public_key_se_mantiene_el_boton(): void
     {
-        $this->get(route('tienda.gracias', ['bodega-sol', 'T-1-MPAG']))->assertOk()->assertSee('Pagar S/ 40.00 con tarjeta')->assertDontSee('sdk.mercadopago.com');
-        $this->postJson(route('tienda.mp.cobrar', ['bodega-sol', 'T-1-MPAG']), self::FORM)->assertStatus(422);
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.gracias'))->assertOk()->assertSee('Pagar S/ 40.00 con tarjeta')->assertDontSee('sdk.mercadopago.com');
+        $this->postJson(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.mp.cobrar'), self::FORM)->assertStatus(422);
     }
 
     public function test_paga_dentro_de_la_tienda_con_el_monto_del_servidor(): void
@@ -53,9 +53,9 @@ class MercadoPagoFormularioTest extends TestCase
             'api.mercadopago.com/v1/payments' => Http::response($this->pago('777', 'approved', 40, $ref), 201),
         ]);
 
-        $this->get(route('tienda.gracias', ['bodega-sol', 'T-1-MPAG']))->assertSee('sdk.mercadopago.com')->assertSee('TEST-pub-999')->assertSee('csrf-token', false);
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.gracias'))->assertSee('sdk.mercadopago.com')->assertSee('TEST-pub-999')->assertSee('csrf-token', false);
 
-        $this->postJson(route('tienda.mp.cobrar', ['bodega-sol', 'T-1-MPAG']), self::FORM)->assertOk()
+        $this->postJson(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.mp.cobrar'), self::FORM)->assertOk()
             ->assertJsonPath('estado', 'approved')->assertJsonPath('tarjeta', '3704');
         Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v1/payments')
             && $r['transaction_amount'] == 40 && $r['token'] === 'tok_123' && $r['external_reference'] === $ref
@@ -65,7 +65,7 @@ class MercadoPagoFormularioTest extends TestCase
 
         // Ya pagado: no se vuelve a cobrar
         Http::fake();
-        $this->postJson(route('tienda.mp.cobrar', ['bodega-sol', 'T-1-MPAG']), self::FORM)->assertJsonPath('estado', 'approved');
+        $this->postJson(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.mp.cobrar'), self::FORM)->assertJsonPath('estado', 'approved');
         Http::assertNothingSent();
     }
 
@@ -74,11 +74,11 @@ class MercadoPagoFormularioTest extends TestCase
         AjustesNegocio::guardar($this->t->id, ['mp_public_key' => 'TEST-pub-999']);
         Http::fake(['api.mercadopago.com/v1/payments' => Http::response($this->pago('5', 'rejected', 40, 'x', 'cc_rejected_insufficient_amount'), 201)]);
 
-        $this->postJson(route('tienda.mp.cobrar', ['bodega-sol', 'T-1-MPAG']), self::FORM)->assertOk()
+        $this->postJson(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.mp.cobrar'), self::FORM)->assertOk()
             ->assertJsonPath('estado', 'rejected')->assertJsonPath('mensaje', 'La tarjeta no tiene fondos suficientes. Prueba con otra tarjeta o con Yape.');
         $this->assertFalse((bool) $this->pedido->fresh()->pagado);
 
-        $this->postJson(route('tienda.mp.cobrar', ['bodega-sol', 'T-1-MPAG']), ['token' => 'x'])->assertStatus(422)->assertJsonValidationErrors(['payment_method_id', 'payer.email']);
+        $this->postJson(\App\Support\TiendaPedido::url('bodega-sol', 'T-1-MPAG', 'tienda.mp.cobrar'), ['token' => 'x'])->assertStatus(422)->assertJsonValidationErrors(['payment_method_id', 'payer.email']);
     }
 
     public function test_membresia_se_paga_dentro_de_su_pagina(): void

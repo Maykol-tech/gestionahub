@@ -109,9 +109,9 @@ class CajaCierreController extends DashboardController
     private function diaSolicitado(?string $fecha): Carbon
     {
         try {
-            return $fecha ? Carbon::parse($fecha)->startOfDay() : now()->startOfDay();
+            return $fecha ? Carbon::parse($fecha)->startOfDay() : \App\Support\Hoy::ahora()->startOfDay();
         } catch (\Throwable) {
-            return now()->startOfDay();
+            return \App\Support\Hoy::ahora()->startOfDay();
         }
     }
 

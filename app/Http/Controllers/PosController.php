@@ -27,7 +27,9 @@ class PosController extends DashboardController
     {
         $this->compartirLayout();
 
+        // Los productos con variantes (talla, color...) no se venden en el POS: su stock vive en cada variante
         $productos = Producto::query()->where('activo', true)->where('stock', '>', 0)
+            ->where(fn ($q) => $q->where('tiene_variantes', false)->orWhereNull('tiene_variantes'))
             ->orderBy('nombre')->limit(500)
             ->get(['id', 'nombre', 'sku', 'categoria_id', 'precio', 'precio_oferta', 'stock', 'imagen_url'])
             ->map(fn (Producto $p) => [
@@ -126,6 +128,9 @@ class PosController extends DashboardController
 
                 if (! $producto || ! $producto->activo) {
                     throw ValidationException::withMessages(['items' => 'Uno de los productos ya no está disponible. Actualiza la pantalla.']);
+                }
+                if ($producto->tiene_variantes) {
+                    throw ValidationException::withMessages(['items' => "{$producto->nombre} tiene variantes: véndelo desde Pedidos o la tienda online."]);
                 }
                 if ((int) $producto->stock < $cantidad) {
                     throw ValidationException::withMessages([
@@ -409,7 +414,7 @@ class PosController extends DashboardController
 
     private function stats(): array
     {
-        $hoy = VentaPos::query()->vigentes()->whereDate('created_at', today());
+        $hoy = VentaPos::query()->vigentes()->whereBetween('created_at', \App\Support\Hoy::rango());
 
         $total = round((float) (clone $hoy)->sum('total'), 2);
         $cantidad = (clone $hoy)->count();
@@ -426,7 +431,7 @@ class PosController extends DashboardController
 
     private function ventasDelDia(): array
     {
-        return VentaPos::query()->with('comprobante')->whereDate('created_at', today())
+        return VentaPos::query()->with('comprobante')->whereBetween('created_at', \App\Support\Hoy::rango())
             ->orderByDesc('id')->limit(30)->get()
             ->map(fn (VentaPos $v) => $this->formatear($v))->all();
     }

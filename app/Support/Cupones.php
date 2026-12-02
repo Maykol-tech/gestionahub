@@ -27,7 +27,7 @@ class Cupones
         if (! $c) {
             $error('Ese cupón no existe o ya no está activo.');
         }
-        if ($c->vence && now()->startOfDay()->greaterThan($c->vence)) {
+        if ($c->vence && Hoy::fecha() > substr((string) $c->vence, 0, 10)) {
             $error('Ese cupón ya venció.');
         }
         if ($c->usos_max !== null && (int) $c->usos >= (int) $c->usos_max) {

@@ -27,13 +27,13 @@ class PagoCapturaTiendaTest extends TestCase
         $pedido = Pedido::withoutGlobalScopes()->create(['tenant_id' => $t->id, 'numero' => 'T-261112-ABCD', 'canal' => 'tienda', 'estado' => 'pendiente', 'tipo' => 'recojo',
             'subtotal' => 30, 'total' => 30, 'metodo_pago' => 'yape', 'pagado' => false, 'cliente_nombre' => 'Lucía']);
 
-        $this->get(route('tienda.gracias', ['bodega-sol', 'T-261112-ABCD']))->assertOk()->assertSee('Enviar captura');
-        $this->post(route('tienda.pago.reportar', ['bodega-sol', 'T-261112-ABCD']), ['captura' => UploadedFile::fake()->image('yape.jpg'), 'referencia' => '123456'])
-            ->assertRedirect(route('tienda.gracias', ['bodega-sol', 'T-261112-ABCD']));
-        $this->get(route('tienda.gracias', ['bodega-sol', 'T-261112-ABCD']))->assertSee('Recibimos tu captura');
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-261112-ABCD', 'tienda.gracias'))->assertOk()->assertSee('Enviar captura');
+        $this->post(\App\Support\TiendaPedido::url('bodega-sol', 'T-261112-ABCD', 'tienda.pago.reportar'), ['captura' => UploadedFile::fake()->image('yape.jpg'), 'referencia' => '123456'])
+            ->assertRedirect(\App\Support\TiendaPedido::url('bodega-sol', 'T-261112-ABCD', 'tienda.gracias'));
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-261112-ABCD', 'tienda.gracias'))->assertSee('Recibimos tu captura');
 
         // Volver a subir reemplaza, no duplica
-        $this->post(route('tienda.pago.reportar', ['bodega-sol', 'T-261112-ABCD']), ['captura' => UploadedFile::fake()->image('yape2.jpg')]);
+        $this->post(\App\Support\TiendaPedido::url('bodega-sol', 'T-261112-ABCD', 'tienda.pago.reportar'), ['captura' => UploadedFile::fake()->image('yape2.jpg')]);
         $pago = PagoManual::withoutGlobalScopes()->sole();
         $this->assertSame('tienda', $pago->origen);
         $this->assertSame('123456', $pago->referencia);
@@ -48,8 +48,8 @@ class PagoCapturaTiendaTest extends TestCase
         $this->assertTrue((bool) $pedido->fresh()->pagado);
         auth()->logout();
 
-        $this->get(route('tienda.gracias', ['bodega-sol', 'T-261112-ABCD']))->assertSee('Tu pago está confirmado');
-        $this->post(route('tienda.pago.reportar', ['bodega-sol', 'T-261112-ABCD']), ['captura' => UploadedFile::fake()->image('otra.jpg')])->assertStatus(422);
+        $this->get(\App\Support\TiendaPedido::url('bodega-sol', 'T-261112-ABCD', 'tienda.gracias'))->assertSee('Tu pago está confirmado');
+        $this->post(\App\Support\TiendaPedido::url('bodega-sol', 'T-261112-ABCD', 'tienda.pago.reportar'), ['captura' => UploadedFile::fake()->image('otra.jpg')])->assertStatus(422);
     }
 
     public function test_exige_imagen_y_no_acepta_pedidos_en_efectivo(): void
@@ -58,7 +58,7 @@ class PagoCapturaTiendaTest extends TestCase
         $t->slug = 'bodega-luna'; $t->save();
         Pedido::withoutGlobalScopes()->create(['tenant_id' => $t->id, 'numero' => 'T-1-EFEC', 'canal' => 'tienda', 'estado' => 'pendiente', 'tipo' => 'recojo', 'subtotal' => 9, 'total' => 9, 'metodo_pago' => 'efectivo']);
         Pedido::withoutGlobalScopes()->create(['tenant_id' => $t->id, 'numero' => 'T-1-YAPE', 'canal' => 'tienda', 'estado' => 'pendiente', 'tipo' => 'recojo', 'subtotal' => 9, 'total' => 9, 'metodo_pago' => 'yape']);
-        $this->post(route('tienda.pago.reportar', ['bodega-luna', 'T-1-EFEC']), ['captura' => UploadedFile::fake()->image('a.jpg')])->assertStatus(422);
-        $this->post(route('tienda.pago.reportar', ['bodega-luna', 'T-1-YAPE']), ['captura' => UploadedFile::fake()->create('a.pdf', 10)])->assertSessionHasErrors('captura');
+        $this->post(\App\Support\TiendaPedido::url('bodega-luna', 'T-1-EFEC', 'tienda.pago.reportar'), ['captura' => UploadedFile::fake()->image('a.jpg')])->assertStatus(422);
+        $this->post(\App\Support\TiendaPedido::url('bodega-luna', 'T-1-YAPE', 'tienda.pago.reportar'), ['captura' => UploadedFile::fake()->create('a.pdf', 10)])->assertSessionHasErrors('captura');
     }
 }

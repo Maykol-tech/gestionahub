@@ -51,7 +51,17 @@ sudo chmod -R ug+rwX storage bootstrap/cache
 php artisan optimize                        # config, rutas, eventos y vistas en caché
 ```
 
-Datos iniciales: `php artisan db:seed --force` crea el negocio demo con las claves que aparecen en el README principal (`Admin2026!`, etc.). Si lo ejecutas en producción, **cambia esas contraseñas de inmediato**.
+### Datos iniciales (seed): una sola vez
+
+El seed se ejecuta **solo una vez, en la instalación inicial**, con la base recién migrada y antes de abrir el sistema al público:
+
+```bash
+php artisan db:seed      # en producción pide confirmación: responde "yes"
+```
+
+- Crea los planes, los roles, el negocio demo y los usuarios de ejemplo con las claves del README principal (`Admin2026!`, etc.). **Cambia esas contraseñas de inmediato.**
+- **No lo vuelvas a ejecutar** (ni en las actualizaciones ni en scripts automáticos): devuelve los planes a sus precios originales y vuelve a mostrar los planes que el superadmin ocultó.
+- Los planes se administran después desde el panel del superadmin.
 
 ## 4. Prospección (opcional)
 
