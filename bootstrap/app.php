@@ -12,6 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
 ->withMiddleware(function (Middleware $middleware) {
+    // Detrás de Nginx (u otro proxy en el mismo servidor): respeta X-Forwarded-Proto/Host/For
+    // para que Laravel genere enlaces https y vea la IP real del cliente.
+    // Va fijo porque aquí todavía no se ha cargado el .env. Si usas Cloudflare u otro proxy externo, agrega sus IPs.
+    $middleware->trustProxies(at: ['127.0.0.1', '::1']);
     // Con sesión iniciada, /login (o "Atrás") lleva a la pantalla de inicio de cada rol
     $middleware->redirectUsersTo(fn (\Illuminate\Http\Request $request) => \App\Support\Roles::inicio($request->user()) ?? '/admin');
     // GEST-94: Niubiz devuelve el pago con un POST desde su formulario (la URL va firmada)

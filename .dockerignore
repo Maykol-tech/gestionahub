@@ -20,4 +20,5 @@ database/database.sqlite
 docker-compose*.yml
 Dockerfile
 prototipo
-*.zipprospeccion
+*.zip
+prospeccion

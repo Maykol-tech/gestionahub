@@ -16,8 +16,8 @@ class AlertaStockInsumos extends Command
 
     public function handle(): int
     {
-        // Numero de prueba por defecto; se cambia con STOCK_ALERTA_TELEFONO en el .env
-        $telefono = (string) env('STOCK_ALERTA_TELEFONO', '51999999999');
+        // Numero de prueba por defecto; se cambia con STOCK_ALERTA_TELEFONO en el .env (config/services.php)
+        $telefono = (string) config('services.stock_alerta.telefono', '51999999999');
         $enviados = 0;
 
         WhatsappConexion::withoutGlobalScopes()->where('activo', true)->get()->each(function (WhatsappConexion $conexion) use ($telefono, &$enviados) {

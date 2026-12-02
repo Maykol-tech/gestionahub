@@ -51,6 +51,11 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    // GEST-71: número que recibe por WhatsApp la alerta diaria de insumos bajo el mínimo
+    'stock_alerta' => [
+        'telefono' => env('STOCK_ALERTA_TELEFONO', '51999999999'),
+    ],
+
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
         'model' => env('OPENAI_MODEL', 'gpt-4o-mini'),

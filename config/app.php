@@ -71,6 +71,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Zona horaria solo para las tareas programadas (routes/console.php).
+    // Las fechas guardadas siguen en UTC; solo cambia a qué hora corren dailyAt(), weeklyOn(), etc.
+    'schedule_timezone' => env('SCHEDULE_TIMEZONE', 'America/Lima'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

@@ -1,0 +1,8 @@
+# GestionaHub - tareas programadas (routes/console.php)
+# Copiar SIN extensión a /etc/cron.d/gestionahub  (sudo cp deploy/cron/gestionahub /etc/cron.d/gestionahub)
+# Permisos: sudo chmod 644 /etc/cron.d/gestionahub ; dueño root. El archivo debe terminar en salto de línea.
+# Las horas de cada tarea se rigen por SCHEDULE_TIMEZONE (America/Lima por defecto).
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+* * * * * www-data cd /var/www/gestionahub && php artisan schedule:run >> /dev/null 2>&1
