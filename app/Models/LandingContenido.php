@@ -91,23 +91,69 @@ class LandingContenido extends Model
     /** Entradas de blog de ejemplo (se muestran si no hay un feed de WordPress configurado en el superadmin). */
     public static function blogEjemplo(): array
     {
-        return [
+        $posts = [
             [
-                'enlace' => '#', 'imagen' => '', 'fecha' => '10 nov 2026',
+                'slug' => 'senales-tu-negocio-necesita-sistema',
+                'fecha' => '10 nov 2026',
                 'titulo' => '5 señales de que tu negocio ya necesita un sistema',
                 'resumen' => 'Si anotas los pedidos en un cuaderno y no sabes cuánto ganaste al cerrar el día, te mostramos cuándo conviene dar el salto.',
+                'cuerpo' => [
+                    ['p' => 'Muchos negocios en Perú empiezan con un cuaderno y una calculadora. Funciona… hasta que deja de funcionar. Estas son 5 señales de que ya es momento de ordenar tu negocio con un sistema.'],
+                    ['h' => '1. No sabes cuánto ganaste al cerrar el día'],
+                    ['p' => 'Si al final de la jornada no tienes claro cuánto vendiste, cuánto gastaste y cuánto te queda, estás tomando decisiones a ciegas.'],
+                    ['h' => '2. Se te pierden pedidos o anotaciones'],
+                    ['p' => 'Pedidos en papelitos, mensajes de WhatsApp sin responder, comandas que no llegan a cocina. Cada pedido perdido es plata que se va.'],
+                    ['h' => '3. Tu stock es un misterio'],
+                    ['p' => 'Te enteras de que no tienes un producto cuando el cliente ya lo pidió. Un buen control de inventario te avisa antes de quedarte sin stock.'],
+                    ['h' => '4. Emitir boletas te toma demasiado tiempo'],
+                    ['p' => 'Si facturar es un dolor de cabeza, pierdes tiempo y te arriesgas a errores con SUNAT.'],
+                    ['h' => '5. No puedes ver tu negocio desde casa'],
+                    ['p' => 'Si necesitas estar en el local para saber cómo va todo, no tienes libertad. Un sistema en la nube te deja ver tus ventas desde el celular.'],
+                    ['p' => 'Si te identificaste con 2 o más señales, GestionaHub te ayuda a ordenar todo en un solo panel. Puedes probarlo gratis 14 días.'],
+                ],
             ],
             [
-                'enlace' => '#', 'imagen' => '', 'fecha' => '3 nov 2026',
+                'slug' => 'boletas-facturas-electronicas-sunat',
+                'fecha' => '3 nov 2026',
                 'titulo' => 'Boletas y facturas electrónicas con SUNAT, sin complicarte',
                 'resumen' => 'Qué necesitas para emitir comprobantes desde tu punto de venta y cómo funciona la conexión con un operador autorizado.',
+                'cuerpo' => [
+                    ['p' => 'Emitir comprobantes electrónicos ya no es opcional para la mayoría de negocios. La buena noticia: hacerlo bien es más fácil de lo que parece.'],
+                    ['h' => '¿Qué necesitas para empezar?'],
+                    ['p' => 'Básicamente tu RUC activo y un sistema conectado a un OSE (Operador de Servicios Electrónicos) autorizado por SUNAT. El OSE valida tus comprobantes y los envía a SUNAT por ti.'],
+                    ['h' => '¿Cómo funciona en la práctica?'],
+                    ['p' => 'Cuando cierras una venta, el sistema genera la boleta o factura y la envía al OSE. En segundos recibes la confirmación de aceptación de SUNAT, y el cliente recibe su comprobante por correo o WhatsApp.'],
+                    ['h' => 'Lo que debes evitar'],
+                    ['p' => 'Numeraciones duplicadas, datos mal cargados o emitir fuera de plazo. Un sistema que valida automáticamente te ahorra multas y correcciones.'],
+                    ['p' => 'Con GestionaHub emites boletas y facturas desde el mismo punto de venta, conectado a SUNAT. Pruébalo gratis y mira lo simple que es.'],
+                ],
             ],
             [
-                'enlace' => '#', 'imagen' => '', 'fecha' => '27 oct 2026',
+                'slug' => 'whatsapp-para-vender-mas',
+                'fecha' => '27 oct 2026',
                 'titulo' => 'WhatsApp para vender más: 4 mensajes automáticos clave',
                 'resumen' => 'Confirmación de pedido, estado del delivery, recordatorios y promociones: automatiza la conversación y recupera clientes.',
+                'cuerpo' => [
+                    ['p' => 'WhatsApp es donde están tus clientes. Bien usado, puede vender por ti mientras atiendes tu negocio. Estos son 4 mensajes automáticos que no pueden faltar.'],
+                    ['h' => '1. Confirmación de pedido'],
+                    ['p' => 'Apenas el cliente pide, un mensaje automático confirma su pedido y el total. Da confianza y evita malentendidos.'],
+                    ['h' => '2. Estado del delivery'],
+                    ['p' => 'Un "tu pedido salió" o "llega en 15 minutos" mantiene informado al cliente y reduce llamadas y reclamos.'],
+                    ['h' => '3. Recordatorio de carrito o reserva'],
+                    ['p' => 'Si el cliente dejó algo a medias, un recordatorio amable lo trae de vuelta sin que tú muevas un dedo.'],
+                    ['h' => '4. Promociones para clientes frecuentes'],
+                    ['p' => 'Un mensaje con una oferta a quienes ya te compraron vende más que buscar clientes nuevos todo el tiempo.'],
+                    ['p' => 'GestionaHub integra WhatsApp a tu negocio para automatizar estos mensajes desde tu propio número. Pruébalo gratis 14 días.'],
+                ],
             ],
         ];
+
+        return array_map(function ($p) {
+            $p['imagen'] = '';
+            $p['enlace'] = '/blog/' . $p['slug'];
+
+            return $p;
+        }, $posts);
     }
 
     /** GEST-99: solo el ID de GTM (una sola consulta). */

@@ -68,6 +68,7 @@ Route::post('/mesa/{token}/comanda', [PublicMesaController::class, 'ordenar'])
 Route::get('/landing', [LandingController::class, 'inicio'])->name('landing');
 Route::post('/landing/contacto', [LandingController::class, 'contacto'])->middleware('throttle:10,1')->name('landing.contacto');
 Route::post('/landing/reclamaciones', [LandingController::class, 'reclamacion'])->middleware('throttle:5,1')->name('landing.reclamacion');
+Route::get('/blog/{slug}', [LandingController::class, 'articulo'])->name('blog.articulo')->where('slug', '[a-z0-9-]{2,80}');
 
 // Registro publico con prueba gratis de 14 dias.
 // La pagina se puede ver con sesion iniciada (vista previa), pero solo un visitante puede enviar el formulario.

@@ -20,7 +20,7 @@ class LandingLead extends Model
     public const EQUIVALENTES = ['interesado' => 'demo', 'cerrado' => 'ganado', 'descartado' => 'perdido'];
 
     /** Orígenes del lead. */
-    public const FUENTES = ['landing', 'popup', 'chatbot', 'registro', 'checkout', 'google'];
+    public const FUENTES = ['landing', 'popup', 'chatbot', 'registro', 'checkout', 'google', 'partner'];
 
     protected $fillable = [
         'nombre', 'email', 'telefono', 'mensaje', 'fuente', 'oferta', 'utm', 'estado',

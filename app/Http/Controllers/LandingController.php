@@ -39,6 +39,18 @@ class LandingController extends Controller
         ]);
     }
 
+    /** Muestra un artículo del blog de ejemplo como página propia (/blog/{slug}). */
+    public function articulo(string $slug)
+    {
+        $post = collect(LandingContenido::blogEjemplo())->firstWhere('slug', $slug);
+        abort_unless($post, 404);
+
+        return view('publico.articulo', [
+            'post' => $post,
+            'contenido' => LandingContenido::todo(),
+        ]);
+    }
+
     /** Entradas del blog: usa el feed de WordPress si está configurado; si no, muestra ejemplos. */
     private function entradasBlog(array $contenido): array
     {
@@ -79,23 +91,32 @@ class LandingController extends Controller
             'utm_campaign' => ['nullable', 'string', 'max:100'],
             'fuente' => ['nullable', 'in:' . implode(',', LandingLead::FUENTES)],
             'oferta' => ['nullable', 'string', 'max:40'],
+            'empresa' => ['nullable', 'string', 'max:150'],
+            'ancla' => ['nullable', 'in:contacto,partners'],
         ]);
 
         if (empty($datos['email']) && empty($datos['telefono'])) {
             return back()->withErrors(['email' => 'Déjanos un correo o un teléfono para contactarte.'])->withInput();
         }
 
+        $mensaje = $datos['mensaje'] ?? null;
+        if (! empty($datos['empresa'])) {
+            $mensaje = 'Estudio/agencia: ' . $datos['empresa'] . ($mensaje ? ' — ' . $mensaje : '');
+        }
+
         LandingLead::registrar([
             'nombre' => $datos['nombre'],
             'email' => $datos['email'] ?? null,
             'telefono' => $datos['telefono'] ?? null,
-            'mensaje' => $datos['mensaje'] ?? null,
+            'mensaje' => $mensaje,
             'fuente' => $datos['fuente'] ?? 'landing',
             'oferta' => $datos['oferta'] ?? null,
         ], (LandingContenido::todo()['analitica']['utm_activo'] ?? true) ? CapturarUtm::leer($request) : []);
         session()->flash('evento', 'lead_enviado');
 
-        return redirect()->to(url('/landing') . '#contacto')->with('ok', '¡Gracias! Te contactaremos pronto.');
+        $ancla = $datos['ancla'] ?? 'contacto';
+
+        return redirect()->to(url('/landing') . '#' . $ancla)->with('ok', '¡Gracias! Te contactaremos pronto.');
     }
 
     public function reclamacion(Request $request): RedirectResponse

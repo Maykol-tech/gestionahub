@@ -234,6 +234,12 @@
         .popup-bg { position:fixed; inset:0; background:rgba(15,23,42,.5); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:16px; z-index:90; }
         .popup-bg.on { display:flex; }
         .popup { background:var(--card); border-radius:20px; padding:26px; max-width:400px; width:100%; animation:zoom .3s cubic-bezier(.2,.8,.2,1) both; box-shadow:var(--shadow-lg); }
+        .mp-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .mp-x { position:absolute; top:12px; right:14px; background:none; border:0; font-size:20px; line-height:1; color:var(--fg3); cursor:pointer; }
+        .partner-sellos { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 18px; margin-top:24px; color:var(--fg3); font-size:13px; }
+        .partner-sellos span { display:inline-flex; align-items:center; gap:6px; }
+        .partner-sellos svg { width:16px; height:16px; color:var(--ok); flex:none; }
+        @media (max-width:520px){ .mp-row { grid-template-columns:1fr; } }
         .chat-btn { position:fixed; right:20px; bottom:20px; display:inline-flex; align-items:center; gap:8px; background:linear-gradient(135deg, var(--brand), var(--brand2)); color:#fff; border:0; border-radius:99px; padding:13px 20px; font:inherit; font-weight:700; box-shadow:0 12px 30px rgba(43,110,246,.4); cursor:pointer; z-index:80; transition:transform .2s; animation:latido 2.6s ease-in-out 3s 3; }
         .chat-btn:hover { transform:translateY(-3px); }
         .chat { position:fixed; right:20px; bottom:82px; width:min(350px, calc(100vw - 40px)); background:var(--card); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow-lg); padding:18px; z-index:80; animation:zoom .25s ease both; }
@@ -677,8 +683,15 @@
             <div class="paso rv" style="--d:120ms"><h3>Comisión recurrente</h3><p>Ganas mientras tu cliente mantenga su suscripción activa.</p></div>
             <div class="paso rv" style="--d:240ms"><h3>Enlace y panel propios</h3><p>Sigue a tus referidos, pagos y comisiones en tiempo real.</p></div>
         </div>
-        <div style="text-align:center;margin-top:36px;">
-            <a class="btn" href="#contacto" data-evento="partner_interes">Quiero ser partner {!! $ico('arrow') !!}</a>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:36px;">
+            <button type="button" class="btn" data-abrir="modal-partner" data-evento="partner_interes">Quiero ser partner {!! $ico('arrow') !!}</button>
+            <a class="btn btn-ghost" href="{{ url('/login') }}">Ingresar al panel de partners</a>
+        </div>
+        <div class="partner-sellos rv">
+            <span>{!! $ico('check') !!} Facturación electrónica SUNAT</span>
+            <span>{!! $ico('shield') !!} Protección de datos · Ley 29733</span>
+            <span>{!! $ico('check') !!} Libro de Reclamaciones virtual</span>
+            <span>{!! $ico('shield') !!} Conexión cifrada SSL</span>
         </div>
     </div>
 </section>
@@ -821,6 +834,51 @@
         </form>
     </div>
 </div>
+@endif
+
+{{-- Modal: Únete como partner --}}
+@if ($vis('partners'))
+<div class="popup-bg" id="modal-partner" role="dialog" aria-modal="true" aria-labelledby="mp-titulo">
+    <div class="popup" style="position:relative;max-width:470px;">
+        <button type="button" class="mp-x" data-cerrar-modal aria-label="Cerrar">&times;</button>
+        <div style="font-size:11px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">Programa de partners</div>
+        <h3 id="mp-titulo" style="margin:0 0 6px;">Únete como partner de GestionaHub</h3>
+        <p style="color:var(--fg2);font-size:14px;margin:0 0 14px;">Cuéntanos sobre ti y te enviamos tu enlace de referido y las condiciones del programa.</p>
+        <form method="POST" action="{{ route('landing.contacto') }}" style="display:grid;gap:12px;">
+            @csrf
+            <input type="hidden" name="fuente" value="partner">
+            <input type="hidden" name="ancla" value="partners">
+            <input type="hidden" name="utm_source" data-utm="utm_source">
+            <input type="hidden" name="utm_medium" data-utm="utm_medium">
+            <input type="hidden" name="utm_campaign" data-utm="utm_campaign">
+            <div class="mp-row">
+                <div class="fld"><label for="mp-nombre">Nombre *</label><input id="mp-nombre" name="nombre" required maxlength="150" placeholder="Tu nombre"></div>
+                <div class="fld"><label for="mp-wa">WhatsApp *</label><input id="mp-wa" name="telefono" required maxlength="30" placeholder="987 654 321"></div>
+            </div>
+            <div class="mp-row">
+                <div class="fld"><label for="mp-correo">Correo</label><input id="mp-correo" name="email" type="email" maxlength="150" placeholder="tu@correo.com"></div>
+                <div class="fld"><label for="mp-emp">Estudio, agencia o empresa</label><input id="mp-emp" name="empresa" maxlength="150" placeholder="Opcional"></div>
+            </div>
+            <div class="fld"><label for="mp-msg">Comentario</label><textarea id="mp-msg" name="mensaje" rows="2" maxlength="1000" placeholder="¿A cuántos negocios acompañas?"></textarea></div>
+            <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--fg2);">
+                <input type="checkbox" required style="width:auto;margin-top:3px;"> Acepto la política de privacidad y ser contactado.
+            </label>
+            <button class="btn" type="submit">Quiero ser partner {!! $ico('arrow') !!}</button>
+        </form>
+    </div>
+</div>
+<script>
+(function () {
+    var modal = document.getElementById('modal-partner');
+    if (!modal) return;
+    var abrir = function () { modal.classList.add('on'); };
+    var cerrar = function () { modal.classList.remove('on'); };
+    document.querySelectorAll('[data-abrir="modal-partner"]').forEach(function (b) { b.addEventListener('click', abrir); });
+    modal.querySelectorAll('[data-cerrar-modal]').forEach(function (b) { b.addEventListener('click', cerrar); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) cerrar(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+})();
+</script>
 @endif
 
 {{-- Chatbot de captura de leads (GEST-53): pasos guiados que envían el mismo formulario de contacto --}}
