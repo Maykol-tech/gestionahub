@@ -88,6 +88,28 @@ class LandingContenido extends Model
         return $todo;
     }
 
+    /** Entradas de blog de ejemplo (se muestran si no hay un feed de WordPress configurado en el superadmin). */
+    public static function blogEjemplo(): array
+    {
+        return [
+            [
+                'enlace' => '#', 'imagen' => '', 'fecha' => '10 nov 2026',
+                'titulo' => '5 señales de que tu negocio ya necesita un sistema',
+                'resumen' => 'Si anotas los pedidos en un cuaderno y no sabes cuánto ganaste al cerrar el día, te mostramos cuándo conviene dar el salto.',
+            ],
+            [
+                'enlace' => '#', 'imagen' => '', 'fecha' => '3 nov 2026',
+                'titulo' => 'Boletas y facturas electrónicas con SUNAT, sin complicarte',
+                'resumen' => 'Qué necesitas para emitir comprobantes desde tu punto de venta y cómo funciona la conexión con un operador autorizado.',
+            ],
+            [
+                'enlace' => '#', 'imagen' => '', 'fecha' => '27 oct 2026',
+                'titulo' => 'WhatsApp para vender más: 4 mensajes automáticos clave',
+                'resumen' => 'Confirmación de pedido, estado del delivery, recordatorios y promociones: automatiza la conversación y recupera clientes.',
+            ],
+        ];
+    }
+
     /** GEST-99: solo el ID de GTM (una sola consulta). */
     public static function gtm(): string
     {

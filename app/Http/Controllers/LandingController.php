@@ -34,10 +34,21 @@ class LandingController extends Controller
         return view('publico.landing', [
             'contenido' => $contenido,
             'planes' => $planes,
-            'blog' => ($contenido['secciones']['blog']['visible'] ?? true)
-                ? BlogWordpress::entradas($contenido['blog']['url'] ?? null, (int) ($contenido['blog']['cantidad'] ?? 3)) : [],
+            'blog' => $this->entradasBlog($contenido),
             'superadmin' => $this->resumenSuperadmin(),
         ]);
+    }
+
+    /** Entradas del blog: usa el feed de WordPress si está configurado; si no, muestra ejemplos. */
+    private function entradasBlog(array $contenido): array
+    {
+        if (! ($contenido['secciones']['blog']['visible'] ?? true)) {
+            return [];
+        }
+
+        $entradas = BlogWordpress::entradas($contenido['blog']['url'] ?? null, (int) ($contenido['blog']['cantidad'] ?? 3));
+
+        return $entradas ?: LandingContenido::blogEjemplo();
     }
 
     /** GEST-100: datos rápidos para la barra del superadmin cuando mira su landing. */

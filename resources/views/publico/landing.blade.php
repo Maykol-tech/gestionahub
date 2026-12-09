@@ -377,8 +377,18 @@
     <div class="wrap">
         <a href="{{ url('/landing') }}" class="logo"><span class="logo-m">G</span>GestionaHub</a>
         <nav class="nav-links" id="nav-links">
-            @foreach (['funciones' => 'Funciones', 'como' => 'Cómo funciona', 'precios' => 'Precios', 'blog' => 'Blog', 'preguntas' => 'Preguntas', 'contacto' => 'Contacto'] as $ancla => $txt)
-                @if ($vis($ancla) && ($ancla !== 'blog' || count($blog)))<a href="#{{ $ancla }}">{{ $txt }}</a>@endif
+            @foreach ([
+                ['modulos', 'Módulos', 'modulos'],
+                ['como', 'Cómo funciona', 'como'],
+                ['precios', 'Precios', 'precios'],
+                ['testimonios', 'Clientes', 'testimonios'],
+                ['partners', 'Partners', 'partners'],
+                ['blog', 'Blog', 'blog'],
+                ['preguntas', 'FAQ', 'preguntas'],
+            ] as [$ancla, $txt, $vk])
+                @if ($vis($vk)
+                    && ($vk !== 'blog' || count($blog))
+                    && ($vk !== 'testimonios' || count($contenido['testimonios']['items'] ?? [])))<a href="#{{ $ancla }}">{{ $txt }}</a>@endif
             @endforeach
         </nav>
         <div class="nav-cta">
@@ -645,13 +655,33 @@
 
 @if ($vis('testimonios') && count($contenido['testimonios']['items'] ?? []))
 <x-landing.seccion id="testimonios" :alt="true" :orden="$ord('testimonios')">
-    <x-landing.encabezado eyebrow="Testimonios" :titulo="$tit('testimonios', 'Negocios que ya trabajan tranquilos')" :subtitulo="$sub('testimonios')" />
+    <x-landing.encabezado eyebrow="Clientes" :titulo="$tit('testimonios', 'Negocios que ya trabajan tranquilos')" :subtitulo="$sub('testimonios')" />
     <div class="testis">
         @foreach ($contenido['testimonios']['items'] as $i => $t)
             <x-landing.testimonio :t="$t" :i="$i" />
         @endforeach
     </div>
 </x-landing.seccion>
+@endif
+
+@if ($vis('partners'))
+<section id="partners" style="order:55">
+    <div class="wrap">
+        <div class="sec-hd rv">
+            <span class="eyebrow">Programa de partners</span>
+            <h2>{{ $tit('partners', 'Recomienda GestionaHub y gana cada mes') }}</h2>
+            <p>{{ $sub('partners') ?: 'Para contadores, agencias y consultores que acompañan a negocios. Comparte tu enlace, nosotros hacemos la implementación y tú recibes una comisión recurrente por cada cliente activo.' }}</p>
+        </div>
+        <div class="pasos">
+            <div class="paso rv" style="--d:0ms"><h3>S/ 0 para unirte</h3><p>Sin cuota de afiliación ni metas mínimas.</p></div>
+            <div class="paso rv" style="--d:120ms"><h3>Comisión recurrente</h3><p>Ganas mientras tu cliente mantenga su suscripción activa.</p></div>
+            <div class="paso rv" style="--d:240ms"><h3>Enlace y panel propios</h3><p>Sigue a tus referidos, pagos y comisiones en tiempo real.</p></div>
+        </div>
+        <div style="text-align:center;margin-top:36px;">
+            <a class="btn" href="#contacto" data-evento="partner_interes">Quiero ser partner {!! $ico('arrow') !!}</a>
+        </div>
+    </div>
+</section>
 @endif
 
 @if ($vis('blog') && count($blog))
