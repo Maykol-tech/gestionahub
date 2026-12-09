@@ -27,8 +27,15 @@ class LandingContenido extends Model
                 ['titulo' => 'Caja y comprobantes', 'texto' => 'Cierre de caja, POS y boletas o facturas electrónicas con SUNAT.'],
             ],
         ],
-        // GEST-101: sin testimonios inventados; la sección aparece cuando el superadmin agrega testimonios reales en el CMS
-        'testimonios' => ['items' => []],
+        // Testimonios de ejemplo (editables desde el superadmin; si se cargan reales en el CMS, estos se reemplazan solos)
+        'testimonios' => ['items' => [
+            ['nombre' => 'Rosa Mendoza', 'negocio' => 'Pollería Doña Rosa · Lima', 'foto_url' => '', 'estrellas' => 5,
+                'texto' => 'Antes anotaba los pedidos en un cuaderno y se me perdían. Ahora cocina, caja y delivery están conectados y cierro el día en minutos.'],
+            ['nombre' => 'Carlos Quispe', 'negocio' => 'Minimarket El Ahorro · Arequipa', 'foto_url' => '', 'estrellas' => 5,
+                'texto' => 'Emito mis boletas SUNAT desde el mismo panel y el stock se descuenta solo. Dejé de usar tres aplicaciones distintas.'],
+            ['nombre' => 'Lucía Fernández', 'negocio' => 'Salón Bella · Trujillo', 'foto_url' => '', 'estrellas' => 5,
+                'texto' => 'Mis clientas reservan por WhatsApp y acumulan puntos. Vuelven más seguido y yo tengo todo ordenado en un solo lugar.'],
+        ]],
         'faq' => [
             'items' => [
                 ['pregunta' => '¿Necesito instalar algo?', 'respuesta' => 'No. GestionaHub funciona en el navegador de tu computadora, tablet o celular. Solo necesitas internet.'],

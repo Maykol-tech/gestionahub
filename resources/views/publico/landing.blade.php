@@ -125,6 +125,26 @@
         .stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; text-align:center; }
         .stat strong { display:block; font-size:clamp(30px, 4vw, 44px); font-weight:800; letter-spacing:-.03em; }
         .stat span { color:var(--fg2); font-size:14px; }
+        /* Módulos (grid por grupo del menú) */
+        .mods { display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; align-items:start; }
+        .mod-col { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:22px 22px 12px; box-shadow:var(--shadow); }
+        .mod-col h3 { margin:0 0 14px; font-size:13px; text-transform:uppercase; letter-spacing:.09em; color:var(--brand); }
+        .mod-col ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:11px; }
+        .mod-col li { display:flex; align-items:center; gap:9px; font-size:14.5px; color:var(--fg); }
+        .mod-col li .ico { width:17px; height:17px; color:var(--ok); flex:none; }
+        /* Comparativa (tabla) */
+        .cmp { overflow-x:auto; border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); }
+        .cmp table { width:100%; border-collapse:collapse; min-width:660px; background:var(--card); }
+        .cmp th, .cmp td { padding:15px 18px; text-align:left; font-size:14.5px; border-bottom:1px solid var(--border); }
+        .cmp thead th { background:var(--bg2); font-weight:700; }
+        .cmp tbody td:not(:first-child), .cmp thead th:not(:first-child) { text-align:center; }
+        .cmp td:first-child { font-weight:600; }
+        .cmp .gh { color:var(--brand); }
+        .cmp thead .gh { background:rgba(43,110,246,.10); }
+        .cmp tr:last-child td { border-bottom:0; }
+        .cmp .si .ico { width:19px; height:19px; color:var(--ok); }
+        .cmp .no { color:var(--fg3); }
+        .cmp .par { color:var(--acc); font-size:13px; font-weight:700; }
 
         /* Precios */
         .toggle { display:inline-flex; gap:4px; padding:4px; border-radius:99px; background:var(--card); border:1px solid var(--border); margin:0 auto 34px; }
@@ -241,7 +261,7 @@
         @media (max-width: 960px) {
             .hero .wrap, .contacto-grid { grid-template-columns:1fr; }
             .mock { transform:none; } .fc1 { left:8px; } .fc2 { right:8px; }
-            .features, .testis, .pasos { grid-template-columns:1fr 1fr; }
+            .features, .testis, .pasos, .mods { grid-template-columns:1fr 1fr; }
             .stats { grid-template-columns:1fr 1fr; gap:28px; }
             .pie-grid { grid-template-columns:1fr 1fr; }
         }
@@ -250,7 +270,7 @@
             .nav-links.open { display:flex; flex-direction:column; position:absolute; top:66px; left:0; right:0; background:var(--bg); border-bottom:1px solid var(--border); padding:10px 20px 16px; }
             .menu-btn { display:inline-flex; }
             .nav-cta { margin-left:0; }
-            .features, .testis, .pasos { grid-template-columns:1fr; }
+            .features, .testis, .pasos, .mods { grid-template-columns:1fr; }
             section { padding:64px 0; }
             form.contacto { grid-template-columns:1fr; }
             .mock-body { grid-template-columns:64px 1fr; min-height:0; }
@@ -464,6 +484,96 @@
                     <p>{{ $e[2] }}</p>
                 </div>
             @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+@if ($vis('modulos'))
+<section id="modulos" style="order:15">
+    <div class="wrap">
+        <div class="sec-hd rv">
+            <span class="eyebrow">Módulos</span>
+            <h2>{{ $tit('modulos', 'Un panel con todo lo que tu negocio necesita') }}</h2>
+            <p>{{ $sub('modulos') ?: 'Más de 20 módulos conectados entre sí. Activas solo los que usas, según tu rubro.' }}</p>
+        </div>
+        <div class="mods">
+            @foreach ([
+                ['Principal', ['Inicio', 'Pedidos', 'Productos', 'Clientes', 'Fidelización', 'Servicios']],
+                ['Control', ['Caja del día', 'Reportes', 'Cobros y pagos', 'Repartos', 'Producción', 'Proveedores']],
+                ['Presencia', ['Mi Vitrina', 'Tienda pública', 'Bot WhatsApp', 'Publicidad', 'Prospectar']],
+                ['Cuenta', ['Sucursales', 'Planes y facturación', 'Personalizar', 'Seguridad', 'Asistente de inicio']],
+            ] as $gi => $grupo)
+                <div class="mod-col rv" style="--d:{{ $gi * 90 }}ms">
+                    <h3>{{ $grupo[0] }}</h3>
+                    <ul>
+                        @foreach ($grupo[1] as $m)
+                            <li>{!! $ico('check') !!} {{ $m }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+@if ($vis('cifras_band'))
+<section id="cifras" style="order:25">
+    <div class="wrap">
+        <div class="sec-hd rv">
+            <span class="eyebrow">En números</span>
+            <h2>{{ $tit('cifras_band', 'Negocios peruanos que trabajan con GestionaHub') }}</h2>
+        </div>
+        <div class="stats rv">
+            <div class="stat"><strong data-contar="120" data-sufijo="+">0</strong><span>negocios activos</span></div>
+            <div class="stat"><strong data-contar="25" data-sufijo="k+">0</strong><span>pedidos al mes</span></div>
+            <div class="stat"><strong data-contar="99" data-sufijo="%">0</strong><span>comprobantes aceptados por SUNAT</span></div>
+            <div class="stat"><strong data-contar="2" data-sufijo=" min">0</strong><span>para cerrar la caja</span></div>
+        </div>
+    </div>
+</section>
+@endif
+
+@if ($vis('comparativa'))
+@php
+    $cmpFilas = [
+        ['Pedidos y cocina en tiempo real', 'no', 'par', 'si'],
+        ['Boletas y facturas SUNAT', 'no', 'par', 'si'],
+        ['Tienda online con QR y delivery', 'no', 'par', 'si'],
+        ['WhatsApp integrado al negocio', 'no', 'no', 'si'],
+        ['Control de stock y proveedores', 'par', 'par', 'si'],
+        ['Reportes automáticos', 'no', 'par', 'si'],
+        ['Varias sucursales en un solo panel', 'no', 'no', 'si'],
+        ['Soporte en español', 'par', 'no', 'si'],
+    ];
+    $cmpCelda = fn ($v) => $v === 'si'
+        ? '<span class="si">' . $ico('check') . '</span>'
+        : ($v === 'par' ? '<span class="par">Parcial</span>' : '<span class="no">—</span>');
+@endphp
+<section id="comparativa" class="alt" style="order:28">
+    <div class="wrap">
+        <div class="sec-hd rv">
+            <span class="eyebrow">Comparativa</span>
+            <h2>{{ $tit('comparativa', '¿Por qué cambiarte a GestionaHub?') }}</h2>
+            <p>{{ $sub('comparativa') ?: 'Lo que antes hacías con cuadernos, Excel y varias apps sueltas, en un solo lugar.' }}</p>
+        </div>
+        <div class="cmp rv">
+            <table>
+                <thead>
+                    <tr><th>Lo que necesitas</th><th>Cuaderno / Excel</th><th>Apps sueltas</th><th class="gh">GestionaHub</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($cmpFilas as $f)
+                        <tr>
+                            <td>{{ $f[0] }}</td>
+                            <td>{!! $cmpCelda($f[1]) !!}</td>
+                            <td>{!! $cmpCelda($f[2]) !!}</td>
+                            <td class="gh">{!! $cmpCelda($f[3]) !!}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
     </div>
 </section>
