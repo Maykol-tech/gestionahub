@@ -23,8 +23,8 @@ class Roles
     public const MODULOS = [
         'superadmin' => ['*'],
         'admin' => ['*'],
-        'vendedor' => ['dashboard', 'pedidos', 'productos', 'clientes', 'fidelizacion', 'membresias', 'servicios', 'tienda', 'prospectar', 'pos', 'exportar'],
-        'cajero' => ['dashboard', 'pedidos', 'caja', 'cobros', 'reportes', 'pos', 'comprobantes', 'exportar'],
+        'vendedor' => ['dashboard', 'pedidos', 'productos', 'clientes', 'fidelizacion', 'membresias', 'servicios', 'tienda', 'prospectar', 'pos', 'exportar', 'ayuda'],
+        'cajero' => ['dashboard', 'pedidos', 'caja', 'cobros', 'reportes', 'pos', 'comprobantes', 'exportar', 'ayuda'],
         'repartidor' => [],
         'delivery' => [],
     ];

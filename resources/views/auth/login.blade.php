@@ -1,9 +1,18 @@
+@php
+    // Solo apariencia (Configuración general > Portada y Login y Apariencia). El formulario y la seguridad no cambian.
+    $sistema = \App\Support\Plataforma::nombre();
+    $portada = \App\Support\Plataforma::get('login');
+    $logoLogin = \App\Support\Plataforma::imagen('apariencia.logo');
+    $fondoLogin = \App\Support\Plataforma::imagen('login.imagen');
+    $faviconLogin = \App\Support\Plataforma::imagen('apariencia.favicon');
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ingresar · GestionaHub</title>
+    <title>Ingresar · {{ $sistema }}</title>
+    @if ($faviconLogin)<link rel="icon" href="{{ $faviconLogin }}">@endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -17,7 +26,10 @@
         .brand::before{content:'';position:absolute;width:520px;height:520px;border-radius:50%;right:-180px;top:-160px;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 65%);}
         .brand::after{content:'';position:absolute;width:420px;height:420px;border-radius:50%;left:-160px;bottom:-200px;background:radial-gradient(circle,rgba(244,123,32,.28),transparent 65%);}
         .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.4px;position:relative;z-index:1;}
-        .logo-ico{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;}
+        .logo-ico{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;overflow:hidden;}
+        .logo-ico img{width:100%;height:100%;object-fit:contain;padding:3px;}
+        .brand.con-img{background-size:cover;background-position:center;}
+        .brand.con-img .velo{position:absolute;inset:0;background:linear-gradient(150deg,rgba(43,110,246,.9) 0%,rgba(30,86,214,.88) 55%,rgba(23,63,158,.92) 100%);}
         .pitch{margin:auto 0;max-width:440px;position:relative;z-index:1;animation:up .6s var(--ease) backwards;}
         .pitch h1{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-1px;margin-bottom:14px;}
         .pitch h1 span{color:#FFC08F;}
@@ -79,11 +91,12 @@
 </head>
 <body>
 <div class="wrap">
-    <section class="brand">
-        <div class="logo"><span class="logo-ico">G</span> GestionaHub</div>
+    <section class="brand{{ $fondoLogin ? ' con-img' : '' }}" @if ($fondoLogin) style="background-image:url('{{ $fondoLogin }}')" @endif>
+        @if ($fondoLogin)<span class="velo" aria-hidden="true"></span>@endif
+        <div class="logo"><span class="logo-ico">@if ($logoLogin)<img src="{{ $logoLogin }}" alt="">@else{{ mb_strtoupper(mb_substr($sistema, 0, 1)) }}@endif</span> {{ $sistema }}</div>
         <div class="pitch">
-            <h1>Todo tu negocio, <span>en un solo panel.</span></h1>
-            <p>Pedidos, productos, clientes, caja y delivery conectados en tiempo real. Diseñado para negocios peruanos que quieren crecer con orden.</p>
+            <h1>{{ $portada['titulo'] }} @if ($portada['resaltado'])<span>{{ $portada['resaltado'] }}</span>@endif</h1>
+            @if ($portada['texto'])<p>{{ $portada['texto'] }}</p>@endif
             <div class="feats">
                 <div class="feat"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/></svg></i> Tablero de pedidos por estado</div>
                 <div class="feat"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg></i> Inventario con alertas de stock mínimo</div>
@@ -91,7 +104,7 @@
                 <div class="feat"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg></i> Reportes y caja del día</div>
             </div>
         </div>
-        <div class="brand-foot">© {{ date('Y') }} GestionaHub · Intelecta Lab</div>
+        <div class="brand-foot">© {{ date('Y') }} {{ $sistema }}@if ($portada['pie']) · {{ $portada['pie'] }}@endif</div>
     </section>
 
     <section class="side">

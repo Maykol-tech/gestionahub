@@ -69,6 +69,7 @@ Route::get('/landing', [LandingController::class, 'inicio'])->name('landing');
 Route::post('/landing/contacto', [LandingController::class, 'contacto'])->middleware('throttle:10,1')->name('landing.contacto');
 Route::post('/landing/reclamaciones', [LandingController::class, 'reclamacion'])->middleware('throttle:5,1')->name('landing.reclamacion');
 Route::get('/blog/{slug}', [LandingController::class, 'articulo'])->name('blog.articulo')->where('slug', '[a-z0-9-]{2,80}');
+Route::get('/privacidad', [LandingController::class, 'privacidad'])->name('privacidad');
 
 // Registro publico con prueba gratis de 14 dias.
 // La pagina se puede ver con sesion iniciada (vista previa), pero solo un visitante puede enviar el formulario.
@@ -298,6 +299,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'tenant.active', 'mo
     Route::get('/pos', [PosController::class, 'pagina'])->name('pos');
     Route::post('/pos/cobrar', [PosController::class, 'cobrar'])->name('pos.cobrar');
     Route::get('/pos/clientes', [PosController::class, 'buscarClientes'])->name('pos.clientes');
+
+    // Centro de Autoayuda y manual de uso (todos los roles del panel)
+    Route::get('/ayuda', [\App\Http\Controllers\AyudaController::class, 'pagina'])->name('ayuda');
+    Route::get('/ayuda/manual', [\App\Http\Controllers\AyudaController::class, 'manual'])->middleware('throttle:10,1')->name('ayuda.manual');
 
     // Seguridad: intentos de acceso, tiempo de bloqueo e inactividad
     Route::get('/seguridad', [SeguridadController::class, 'pagina'])->name('seguridad');
@@ -534,6 +539,37 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['auth', 'role:supe
     Route::post('/negocios/{id}/extender', [SuperadminController::class, 'extender'])->name('negocios.extender')->whereNumber('id');
     Route::post('/planes', [SuperadminController::class, 'guardarPlan'])->name('planes.guardar');
     Route::put('/planes/{id}', [SuperadminController::class, 'actualizarPlan'])->name('planes.actualizar')->whereNumber('id');
+
+    // Blog de la landing con editor enriquecido
+    Route::controller(\App\Http\Controllers\Superadmin\BlogController::class)->prefix('blog')->name('blog')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/nuevo', 'crear')->name('.crear');
+        Route::post('/', 'guardar')->name('.guardar');
+        Route::post('/imagen', 'imagen')->middleware('throttle:30,1')->name('.imagen');
+        Route::match(['post', 'put'], '/vista-previa', 'vistaPrevia')->name('.previa');
+        Route::get('/{articulo}/editar', 'editar')->whereNumber('articulo')->name('.editar');
+        Route::put('/{articulo}', 'guardar')->whereNumber('articulo')->name('.actualizar');
+        Route::match(['post', 'put'], '/{articulo}/vista-previa', 'vistaPrevia')->whereNumber('articulo')->name('.previa.articulo');
+        Route::delete('/{articulo}', 'eliminar')->whereNumber('articulo')->name('.eliminar');
+    });
+
+    // Configuración general de la plataforma
+    Route::controller(\App\Http\Controllers\Superadmin\ConfiguracionController::class)->prefix('configuracion')->name('configuracion')->group(function () {
+        Route::get('/', 'pagina');
+        Route::post('/plataforma', 'guardarPlataforma')->name('.plataforma');
+        Route::post('/portada', 'guardarPortada')->name('.portada');
+        Route::post('/apariencia', 'guardarApariencia')->name('.apariencia');
+    });
+
+    // Respaldos y mantenimiento (restaurar exige escribir RESTAURAR y crea un respaldo antes)
+    Route::controller(\App\Http\Controllers\Superadmin\RespaldosController::class)->prefix('respaldos')->name('respaldos.')->group(function () {
+        Route::post('/', 'crear')->middleware('throttle:6,1')->name('crear');
+        Route::post('/restaurar', 'restaurar')->middleware('throttle:3,1')->name('restaurar');
+        Route::post('/cache', 'limpiarCache')->name('cache');
+        Route::get('/exportar/{tipo}', 'exportar')->where('tipo', '[a-z]+')->name('exportar');
+        Route::get('/{nombre}', 'descargar')->where('nombre', '[A-Za-z0-9._-]+')->name('descargar');
+        Route::delete('/{nombre}', 'eliminar')->where('nombre', '[A-Za-z0-9._-]+')->name('eliminar');
+    });
 });
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::post('/citas', [\App\Http\Controllers\Admin\CitaController::class, 'store'])->name('citas.store');

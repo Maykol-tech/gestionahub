@@ -1,13 +1,20 @@
 @php
+    // El artículo trae HTML ya limpio (editor del superadmin) o bloques ['h'|'p'] (ejemplos)
+    $html = $post['html'] ?? '';
     // Tiempo de lectura: palabras del cuerpo a ~200 por minuto (mínimo 1)
-    $texto = collect($post['cuerpo'])->map(fn ($b) => $b['h'] ?? $b['p'] ?? '')->implode(' ');
+    $texto = $html !== ''
+        ? html_entity_decode(strip_tags(str_replace('<', ' <', $html)), ENT_QUOTES, 'UTF-8')
+        : collect($post['cuerpo'] ?? [])->map(fn ($b) => $b['h'] ?? $b['p'] ?? '')->implode(' ');
     $palabras = count(preg_split('/\s+/u', trim($texto), -1, PREG_SPLIT_NO_EMPTY));
     $minutos = max(1, (int) ceil($palabras / 200));
 
-    // Sigue leyendo: otros 3 artículos de ejemplo
-    $relacionados = collect(\App\Models\LandingContenido::blogEjemplo())
-        ->reject(fn ($p) => $p['slug'] === $post['slug'])
+    // Sigue leyendo: el controlador manda 3 relacionados; si no llegan, se toman de los ejemplos
+    $relacionados = collect($relacionados ?? \App\Models\LandingContenido::blogEjemplo())
+        ->reject(fn ($p) => ($p['slug'] ?? '') === ($post['slug'] ?? ''))
         ->take(3);
+    $etiqueta = ($post['etiqueta'] ?? '') ?: 'Blog';
+    $autor = ($post['autor'] ?? '') ?: 'Equipo GestionaHub';
+    $portada = $post['imagen'] ?? '';
 
     $primerParrafo = true;
 @endphp
@@ -72,6 +79,19 @@
         .cuerpo h2 { font-family:var(--sans); font-size:24px; line-height:1.3; font-weight:700; letter-spacing:-.015em; color:var(--fg); margin:2.1em 0 .6em; }
         .cuerpo h2::before { content:""; display:block; width:36px; height:3px; border-radius:2px; background:linear-gradient(90deg, var(--brand), var(--brand2)); margin-bottom:14px; }
 
+        /* Contenido escrito en el editor (HTML limpio) */
+        .cuerpo.html > p:first-child { font-size:22px; line-height:1.6; color:var(--fg); }
+        .cuerpo h3 { font-family:var(--sans); font-size:20px; font-weight:700; color:var(--fg); margin:1.8em 0 .5em; }
+        .cuerpo a { text-decoration:underline; text-underline-offset:3px; }
+        .cuerpo ul, .cuerpo ol { margin:0 0 1.35em; padding-left:1.3em; }
+        .cuerpo li { margin:.35em 0; }
+        .cuerpo blockquote { margin:1.6em 0; padding:4px 0 4px 20px; border-left:3px solid var(--brand); color:var(--fg2); font-style:italic; }
+        .cuerpo img { max-width:100%; height:auto; border-radius:14px; margin:.6em 0 1.2em; }
+        .cuerpo pre { background:#F1F5F9; border-radius:10px; padding:14px 16px; overflow:auto; font-size:15px; }
+        .cuerpo hr { border:0; border-top:1px solid var(--border); margin:2.2em 0; }
+        .portada { max-width:880px; margin:-28px auto 0; padding:0 20px; }
+        .portada img { display:block; width:100%; aspect-ratio:16/8; object-fit:cover; border-radius:20px; box-shadow:0 18px 40px rgba(15,23,42,.12); }
+
         /* Franja CTA */
         .cta { max-width:780px; margin:40px auto 0; padding:0 20px; }
         .cta-in { border-radius:22px; padding:40px 32px; text-align:center; color:#fff; background:linear-gradient(135deg, var(--brand), var(--brand2)); box-shadow:0 24px 60px rgba(43,110,246,.25); }
@@ -127,12 +147,12 @@
                 <div class="cabecera-in">
                     <a href="{{ url('/landing#blog') }}" class="migas">
                         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                        Blog
+                        {{ $etiqueta }}
                     </a>
                     <h1>{{ $post['titulo'] }}</h1>
                     <p class="bajada">{{ $post['resumen'] }}</p>
                     <div class="meta">
-                        <span class="meta-autor"><span class="logo-m">G</span> Equipo GestionaHub</span>
+                        <span class="meta-autor"><span class="logo-m">G</span> {{ $autor }}</span>
                         <span class="punto" aria-hidden="true"></span>
                         <span>{{ $post['fecha'] }}</span>
                         <span class="chip">
@@ -143,8 +163,15 @@
                 </div>
             </header>
 
+            @if ($portada)
+                <div class="portada"><img src="{{ $portada }}" alt="" onerror="this.closest('.portada').remove()"></div>
+            @endif
+
+            @if ($html !== '')
+            <div class="cuerpo html" id="cuerpo">{!! $html !!}</div>
+            @else
             <div class="cuerpo" id="cuerpo">
-                @foreach ($post['cuerpo'] as $b)
+                @foreach ($post['cuerpo'] ?? [] as $b)
                     @if (isset($b['h']))
                         <h2>{{ $b['h'] }}</h2>
                     @else
@@ -153,6 +180,7 @@
                     @endif
                 @endforeach
             </div>
+            @endif
         </article>
 
         <section class="cta" aria-label="Prueba GestionaHub">

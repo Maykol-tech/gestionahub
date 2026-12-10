@@ -209,7 +209,7 @@
 
         {{-- BLOG --}}
         <div x-show="tab === 'blog'" x-cloak style="padding:16px;">
-            <p style="font-size:13px;color:var(--fg3);margin-top:0;">Pega la dirección de tu blog WordPress y mostramos sus últimos artículos en la landing. Se actualiza solo cada hora.</p>
+            <p style="font-size:13px;color:var(--fg3);margin-top:0;">Pega la dirección de tu blog WordPress y mostramos sus últimos artículos en la landing. Se actualiza solo cada hora. Si la dejas vacía, se muestran los artículos que escribes en <a href="{{ route('superadmin.blog') }}">Blog</a>.</p>
             <div class="g-11">
                 <div><label class="lbl">Dirección del blog</label><input class="inp" x-model="blog.url" placeholder="https://blog.gestionahub.pe" maxlength="255"></div>
                 <div><label class="lbl">Título de la sección</label><input class="inp" x-model="blog.titulo" maxlength="120"></div>

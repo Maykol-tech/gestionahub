@@ -302,6 +302,8 @@
         .blog-card { display:flex; flex-direction:column; background:var(--card); border:1px solid var(--border); border-radius:18px; overflow:hidden; text-decoration:none; color:inherit; box-shadow:var(--shadow); transition:transform .25s, box-shadow .25s; }
         .blog-card:hover { transform:translateY(-6px); box-shadow:var(--shadow-lg); }
         .blog-img { aspect-ratio:16/9; background:var(--bg2); display:grid; place-items:center; font-size:34px; overflow:hidden; }
+        .blog-img > * { grid-area:1 / 1; }
+        .blog-img > span { color:var(--fg3); }
         .blog-img img { width:100%; height:100%; object-fit:cover; transition:transform .5s; }
         .blog-card:hover .blog-img img { transform:scale(1.05); }
         .blog-body { padding:18px; display:flex; flex-direction:column; gap:6px; }

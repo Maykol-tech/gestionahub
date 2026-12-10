@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BlogArticulo;
 use App\Models\LandingContenido;
 use App\Models\LandingLead;
 use App\Models\LibroReclamacion;
@@ -39,28 +40,70 @@ class LandingController extends Controller
         ]);
     }
 
-    /** Muestra un artículo del blog de ejemplo como página propia (/blog/{slug}). */
+    /** Página de un artículo del blog (/blog/{slug}): primero los del editor del superadmin; si no hay ninguno, los de ejemplo. */
     public function articulo(string $slug)
     {
-        $post = collect(LandingContenido::blogEjemplo())->firstWhere('slug', $slug);
-        abort_unless($post, 404);
+        $propio = BlogArticulo::visibles()->where('slug', $slug)->first();
+        if ($propio) {
+            $post = $propio->tarjeta();
+        } else {
+            abort_if(BlogArticulo::query()->exists(), 404);
+            $post = collect(LandingContenido::blogEjemplo())->firstWhere('slug', $slug);
+            abort_unless($post, 404);
+        }
 
         return view('publico.articulo', [
             'post' => $post,
             'contenido' => LandingContenido::todo(),
+            'relacionados' => $this->relacionados($slug),
         ]);
     }
 
-    /** Entradas del blog: usa el feed de WordPress si está configurado; si no, muestra ejemplos. */
+    /** Política de privacidad (Ley 29733) escrita en Configuración general; si no hay texto, la página externa o 404. */
+    public function privacidad()
+    {
+        $texto = trim((string) \App\Support\Plataforma::get('plataforma.privacidad', ''));
+        if ($texto === '') {
+            $externa = LandingContenido::todo()['empresa']['privacidad_url'] ?? '';
+            abort_unless($externa, 404);
+
+            return redirect()->away($externa);
+        }
+
+        return view('publico.privacidad', ['texto' => $texto, 'p' => \App\Support\Plataforma::get('plataforma')]);
+    }
+
+    /** Otros 3 artículos para "Sigue leyendo". */
+    private function relacionados(string $slug): array
+    {
+        $propios = BlogArticulo::visibles()->where('slug', '!=', $slug)->latest('publicado_en')->take(3)->get();
+        if ($propios->isNotEmpty() || BlogArticulo::query()->exists()) {
+            return $propios->map->tarjeta()->all();
+        }
+
+        return collect(LandingContenido::blogEjemplo())->reject(fn ($p) => $p['slug'] === $slug)->take(3)->values()->all();
+    }
+
+    /**
+     * Entradas del blog: si el superadmin configuró un blog WordPress y responde, sus artículos;
+     * si no, los del editor del superadmin (tabla blog_articulos); si tampoco hay, los ejemplos.
+     */
     private function entradasBlog(array $contenido): array
     {
         if (! ($contenido['secciones']['blog']['visible'] ?? true)) {
             return [];
         }
 
-        $entradas = BlogWordpress::entradas($contenido['blog']['url'] ?? null, (int) ($contenido['blog']['cantidad'] ?? 3));
+        if (trim((string) ($contenido['blog']['url'] ?? '')) !== '') {
+            $entradas = BlogWordpress::entradas($contenido['blog']['url'], (int) ($contenido['blog']['cantidad'] ?? 3));
+            if ($entradas) {
+                return $entradas;
+            }
+        }
 
-        return $entradas ?: LandingContenido::blogEjemplo();
+        $propios = BlogArticulo::visibles()->latest('publicado_en')->take(9)->get();
+
+        return $propios->isNotEmpty() ? $propios->map->tarjeta()->all() : LandingContenido::blogEjemplo();
     }
 
     /** GEST-100: datos rápidos para la barra del superadmin cuando mira su landing. */

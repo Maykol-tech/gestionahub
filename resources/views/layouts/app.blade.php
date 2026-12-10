@@ -49,6 +49,7 @@
             ['Seguridad', 'shield', 'admin.seguridad'],
             ['API y conexiones', 'layers', 'admin.api'],
             ['Asistente de inicio', 'grid', 'admin.bienvenida'],
+            ['Centro de ayuda', 'help', 'admin.ayuda'],
         ],
     ];
 
@@ -75,7 +76,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('titulo', 'Panel') · GestionaHub</title>
+    @php $sistema = \App\Support\Plataforma::nombre(); @endphp
+    <title>@yield('titulo', 'Panel') · {{ $sistema }}</title>
+    @if ($favicon = \App\Support\Plataforma::imagen('apariencia.favicon'))<link rel="icon" href="{{ $favicon }}">@endif
     @include('layouts.estilos')
     @include('layouts.partials.animaciones')
     @include('layouts.tema')
@@ -178,16 +181,17 @@
     {{-- ======= SIDEBAR (4 grupos del prototipo) ======= --}}
     <nav class="nav" :class="{ 'open': navOpen }">
         <div class="nav-logo">
-            <a href="{{ route('admin.dashboard') }}" class="nav-brand">GestionaHub <small>Panel de control</small></a>
+            @php $logoSistema = \App\Support\Plataforma::imagen('apariencia.logo'); @endphp
+            <a href="{{ route('admin.dashboard') }}" class="nav-brand">@if ($logoSistema)<img src="{{ $logoSistema }}" alt="" style="max-height:32px;max-width:150px;display:block;margin-bottom:4px;background:#fff;border-radius:6px;padding:3px;">@endif{{ $sistema }} <small>Panel de control</small></a>
         </div>
 
         @if (auth()->user()?->hasRole('superadmin'))
             {{-- GEST-90/95/98: herramientas de la plataforma, solo para el superadmin --}}
             <div class="nav-sec">
                 <div class="nav-sec-lbl">Plataforma</div>
-                @foreach ([['Negocios y planes', 'grid', 'superadmin.panel'], ['Leads', 'users', 'superadmin.leads'], ['Pagos de suscripción', 'card', 'superadmin.suscripciones'], ['Editor de la landing', 'pen', 'superadmin.landing']] as [$texto, $icono, $destino])
+                @foreach ([['Negocios y planes', 'grid', 'superadmin.panel'], ['Leads', 'users', 'superadmin.leads'], ['Pagos de suscripción', 'card', 'superadmin.suscripciones'], ['Editor de la landing', 'pen', 'superadmin.landing'], ['Blog', 'file-text', 'superadmin.blog'], ['Configuración general', 'settings', 'superadmin.configuracion']] as [$texto, $icono, $destino])
                     @continue(! \Illuminate\Support\Facades\Route::has($destino))
-                    <a href="{{ route($destino) }}" class="ni {{ request()->routeIs($destino) ? 'on' : '' }}"><x-icon :name="$icono" />{{ $texto }}</a>
+                    <a href="{{ route($destino) }}" class="ni {{ request()->routeIs($destino, $destino . '.*') ? 'on' : '' }}"><x-icon :name="$icono" />{{ $texto }}</a>
                 @endforeach
                 {{-- Accesos directos a las paginas publicas (se abren en otra pestana) --}}
                 <a href="{{ route('landing') }}" target="_blank" rel="noopener" class="ni"><x-icon name="globe" />Ver landing</a>
