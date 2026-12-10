@@ -2687,6 +2687,56 @@
             "default": null
         }
     ],
+    "libro_reclamaciones_gestion": [
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+        },
+        {
+            "name": "libro_reclamacion_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+        },
+        {
+            "name": "estado",
+            "type": "varchar",
+            "nullable": false,
+            "default": "'pendiente'"
+        },
+        {
+            "name": "respuesta",
+            "type": "text",
+            "nullable": true,
+            "default": null
+        },
+        {
+            "name": "respondido_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+        },
+        {
+            "name": "user_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+        }
+    ],
     "lista_espera_citas": [
         {
             "name": "id",

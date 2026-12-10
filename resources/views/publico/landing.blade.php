@@ -318,7 +318,15 @@
     @include('publico._gtm')
 </head>
 <body>
-@php $emp = $contenido['empresa'] ?? []; @endphp
+@php
+    $emp = $contenido['empresa'] ?? [];
+    // Portal público: con el registro cerrado los botones llevan al formulario de contacto
+    $registroAbierto = \App\Support\Plataforma::registroAbierto();
+    $urlRegistro = $registroAbierto ? route('registro') : route('landing') . '#contacto';
+    $urlTerminos = \App\Support\Plataforma::urlLegal('terminos');
+    $urlPrivacidad = \App\Support\Plataforma::urlLegal('privacidad');
+    $rucPlataforma = \App\Support\Plataforma::ruc();
+@endphp
 @php
     $svg = [
         'check' => '<path d="M20 6 9 17l-5-5"/>',
@@ -401,7 +409,7 @@
         </nav>
         <div class="nav-cta">
             <a class="btn btn-ghost btn-sm" href="{{ url('/login') }}">Ingresar</a>
-            <a class="btn btn-sm" href="{{ route('registro') }}" data-evento="registro_inicio">Prueba gratis</a>
+            <a class="btn btn-sm" href="{{ $urlRegistro }}" data-evento="registro_inicio">Prueba gratis</a>
         </div>
         <button type="button" class="menu-btn" id="menu-btn" aria-label="Abrir menú" aria-expanded="false">{!! $ico('menu') !!}</button>
     </div>
@@ -418,7 +426,7 @@
             <h1>{{ $contenido['hero']['titulo'] }}</h1>
             <p class="sub">{{ $contenido['hero']['subtitulo'] }}</p>
             <div class="hero-ctas">
-                <a class="btn" href="{{ route('registro') }}" data-evento="registro_inicio">{{ $contenido['hero']['cta'] }} {!! $ico('arrow') !!}</a>
+                <a class="btn" href="{{ $urlRegistro }}" data-evento="registro_inicio">{{ $contenido['hero']['cta'] }} {!! $ico('arrow') !!}</a>
                 @if (! empty($emp['video_url']))
                     <a class="btn btn-ghost" href="{{ $emp['video_url'] }}" target="_blank" rel="noopener">Ver demo en video</a>
                 @else
@@ -629,12 +637,12 @@
         <div class="sec-hd rv">
             <span class="eyebrow">Precios</span>
             <h2>Planes simples, sin sorpresas</h2>
-            <p>Prueba cualquier plan gratis por 14 días. Cambia o cancela cuando quieras.</p>
+            <p>Prueba cualquier plan gratis por {{ \App\Support\AjustesSuscripcion::diasPrueba() }} días. Cambia o cancela cuando quieras.</p>
         </div>
         <div class="toggle-wrap rv">
             <div class="toggle" role="group" aria-label="Periodo de cobro">
                 <button type="button" class="on" data-periodo="mensual">Mensual</button>
-                <button type="button" data-periodo="anual">Anual (2 meses gratis)</button>
+                <button type="button" data-periodo="anual">{{ \App\Support\AjustesSuscripcion::textoAnual() }}</button>
             </div>
         </div>
         <div class="precios">
@@ -651,7 +659,7 @@
                             <li>{!! $ico('check') !!} {{ $f }}</li>
                         @endforeach
                     </ul>
-                    <a class="btn" href="{{ route('registro', ['plan' => $p['slug']]) }}" data-evento="plan_elegido" data-plan="{{ $p['slug'] }}">Elegir {{ $p['nombre'] }}</a>
+                    <a class="btn" href="{{ $registroAbierto ? route('registro', ['plan' => $p['slug']]) : $urlRegistro }}" data-evento="plan_elegido" data-plan="{{ $p['slug'] }}">Elegir {{ $p['nombre'] }}</a>
                 </div>
             @empty
                 <p class="legal" style="text-align:center;grid-column:1/-1;">Pronto publicaremos nuestros planes.</p>
@@ -725,8 +733,8 @@
     <div class="wrap">
         <div class="cta-band rv">
             <h2>¿Listo para ordenar tu negocio?</h2>
-            <p>Crea tu cuenta en minutos y prueba todo gratis durante 14 días.</p>
-            <a class="btn btn-white" href="{{ route('registro') }}" data-evento="registro_inicio">{{ $contenido['hero']['cta'] }} {!! $ico('arrow') !!}</a>
+            <p>Crea tu cuenta en minutos y prueba todo gratis durante {{ \App\Support\AjustesSuscripcion::diasPrueba() }} días.</p>
+            <a class="btn btn-white" href="{{ $urlRegistro }}" data-evento="registro_inicio">{{ $contenido['hero']['cta'] }} {!! $ico('arrow') !!}</a>
         </div>
     </div>
 </section>
@@ -770,7 +778,7 @@
     <div class="wrap reclamos-box rv">
         <details @if ($errors->hasAny(['tipo', 'documento', 'detalle'])) open @endif>
             <summary>{!! $ico('book') !!} Libro de reclamaciones</summary>
-            <p class="legal">Conforme al Código de Protección y Defensa del Consumidor, puedes registrar un reclamo o una queja. Te responderemos en un plazo máximo de 30 días calendario.@if (! empty($emp['razon_social'])) Proveedor: {{ $emp['razon_social'] }}@if (! empty($emp['ruc'])), RUC {{ $emp['ruc'] }}@endif.@endif</p>
+            <p class="legal">Conforme al Código de Protección y Defensa del Consumidor, puedes registrar un reclamo o una queja. Te responderemos en un plazo máximo de 30 días calendario.@if (! empty($emp['razon_social'])) Proveedor: {{ $emp['razon_social'] }}@if ($rucPlataforma !== ''), RUC {{ $rucPlataforma }}@endif.@endif</p>
             <form class="contacto" method="POST" action="{{ route('landing.reclamacion') }}">
                 @csrf
                 <select name="tipo" required aria-label="Tipo">
@@ -802,11 +810,11 @@
                 <p class="legal" style="font-size:14px;max-width:300px;">El sistema para vender, cobrar y crecer, hecho en Perú para negocios peruanos.</p>
             </div>
             <div><h4>Producto</h4><a href="#funciones">Funciones</a><a href="#precios">Precios</a><a href="#preguntas">Preguntas</a></div>
-            <div><h4>Empresa</h4><a href="#contacto">Contacto</a><a href="{{ url('/login') }}">Ingresar</a><a href="{{ route('registro') }}">Crear cuenta</a></div>
-            <div><h4>Legal</h4><a href="#reclamos">Libro de reclamaciones</a>@if (! empty($emp['terminos_url']))<a href="{{ $emp['terminos_url'] }}" target="_blank" rel="noopener">Términos y condiciones</a>@endif @if (! empty($emp['privacidad_url']))<a href="{{ $emp['privacidad_url'] }}" target="_blank" rel="noopener">Política de privacidad</a>@endif @if (! empty($emp['whatsapp']))<a href="https://wa.me/{{ $emp['whatsapp'] }}" target="_blank" rel="noopener">WhatsApp de ventas</a>@endif @if (!empty($contenido['pie']['email']))<a href="mailto:{{ $contenido['pie']['email'] }}">{{ $contenido['pie']['email'] }}</a>@endif</div>
+            <div><h4>Empresa</h4><a href="#contacto">Contacto</a><a href="{{ url('/login') }}">Ingresar</a><a href="{{ $urlRegistro }}">Crear cuenta</a></div>
+            <div><h4>Legal</h4><a href="#reclamos">Libro de reclamaciones</a>@if ($urlTerminos)<a href="{{ $urlTerminos }}" target="_blank" rel="noopener">Términos y condiciones</a>@endif @if ($urlPrivacidad)<a href="{{ $urlPrivacidad }}" target="_blank" rel="noopener">Política de privacidad</a>@endif @if (! empty($emp['whatsapp']))<a href="https://wa.me/{{ $emp['whatsapp'] }}" target="_blank" rel="noopener">WhatsApp de ventas</a>@endif @if (!empty($contenido['pie']['email']))<a href="mailto:{{ $contenido['pie']['email'] }}">{{ $contenido['pie']['email'] }}</a>@endif</div>
         </div>
         <div class="pie-bottom legal">
-            <span>{{ $contenido['pie']['texto'] }}@if (! empty($emp['razon_social'])) · {{ $emp['razon_social'] }}@endif @if (! empty($emp['ruc'])) · RUC {{ $emp['ruc'] }}@endif</span>
+            <span>{{ $contenido['pie']['texto'] }}@if (! empty($emp['razon_social'])) · {{ $emp['razon_social'] }}@endif @if ($rucPlataforma !== '') · RUC {{ $rucPlataforma }}@endif</span>
             <span>Hecho con ❤ en Perú</span>
         </div>
     </div>
@@ -863,7 +871,7 @@
             </div>
             <div class="fld"><label for="mp-msg">Comentario</label><textarea id="mp-msg" name="mensaje" rows="2" maxlength="1000" placeholder="¿A cuántos negocios acompañas?"></textarea></div>
             <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--fg2);">
-                <input type="checkbox" required style="width:auto;margin-top:3px;"> Acepto la política de privacidad y ser contactado.
+                <input type="checkbox" required style="width:auto;margin-top:3px;"> <span>Acepto la @if ($urlPrivacidad)<a href="{{ $urlPrivacidad }}" target="_blank" rel="noopener">política de privacidad</a>@else política de privacidad @endif y ser contactado.</span>
             </label>
             <button class="btn" type="submit">Quiero ser partner {!! $ico('arrow') !!}</button>
         </form>

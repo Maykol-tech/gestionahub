@@ -70,6 +70,7 @@ Route::post('/landing/contacto', [LandingController::class, 'contacto'])->middle
 Route::post('/landing/reclamaciones', [LandingController::class, 'reclamacion'])->middleware('throttle:5,1')->name('landing.reclamacion');
 Route::get('/blog/{slug}', [LandingController::class, 'articulo'])->name('blog.articulo')->where('slug', '[a-z0-9-]{2,80}');
 Route::get('/privacidad', [LandingController::class, 'privacidad'])->name('privacidad');
+Route::get('/terminos', [LandingController::class, 'terminos'])->name('terminos');
 
 // Registro publico con prueba gratis de 14 dias.
 // La pagina se puede ver con sesion iniciada (vista previa), pero solo un visitante puede enviar el formulario.
@@ -560,6 +561,17 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['auth', 'role:supe
         Route::post('/plataforma', 'guardarPlataforma')->name('.plataforma');
         Route::post('/portada', 'guardarPortada')->name('.portada');
         Route::post('/apariencia', 'guardarApariencia')->name('.apariencia');
+        Route::post('/portal', 'guardarPortal')->name('.portal');
+        Route::post('/leads', 'guardarLeads')->name('.leads');
+        Route::post('/planes', 'guardarSuscripciones')->name('.planes');
+        Route::post('/modulos', 'guardarModulos')->name('.modulos');
+    });
+
+    // Libro de Reclamaciones de la landing: lista, detalle y respuesta (se abre desde Configuración > Portal público)
+    Route::controller(\App\Http\Controllers\Superadmin\ReclamacionesController::class)->prefix('reclamaciones')->name('reclamaciones')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/{reclamo}', 'mostrar')->whereNumber('reclamo')->name('.mostrar');
+        Route::patch('/{reclamo}', 'actualizar')->whereNumber('reclamo')->name('.actualizar');
     });
 
     // Respaldos y mantenimiento (restaurar exige escribir RESTAURAR y crea un respaldo antes)

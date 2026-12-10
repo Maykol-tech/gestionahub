@@ -66,6 +66,10 @@ class GoogleController extends Controller
         if ($usuario) {
             $usuario->forceFill(['google_id' => $g->getId(), 'avatar_url' => $g->getAvatar() ?: $usuario->avatar_url])->save();
         } else {
+            // Registro cerrado (Configuración > Portal público): solo entran las cuentas que ya existen
+            if (! \App\Support\Plataforma::registroAbierto()) {
+                return redirect()->route('login')->withErrors(['email' => 'El registro de nuevas cuentas está cerrado. Si ya tienes cuenta, ingresa con el correo con el que te registraste.']);
+            }
             $usuario = $this->crearCuenta($g->getName() ?: Str::before($email, '@'), $email, $g->getId(), $g->getAvatar());
             $nuevo = true;
             RegistroController::registrarLead($usuario, $usuario->tenant?->nombre_negocio ?? '', 'google', CapturarUtm::leer($request));
@@ -83,7 +87,7 @@ class GoogleController extends Controller
             session()->flash('evento', 'registro_completo');
             session()->flash('evento_datos', ['metodo' => 'google']);
 
-            return redirect()->route('admin.bienvenida')->with('ok', 'Tu prueba gratis de ' . RegistroController::DIAS_PRUEBA . ' días empezó. Configura tu negocio para comenzar.');
+            return redirect()->route('admin.bienvenida')->with('ok', 'Tu prueba gratis de ' . \App\Support\AjustesSuscripcion::diasPrueba() . ' días empezó. Configura tu negocio para comenzar.');
         }
 
         return redirect()->intended($destino);
@@ -100,8 +104,8 @@ class GoogleController extends Controller
             $negocio = 'Negocio de ' . Str::of($nombre)->explode(' ')->first();
             $datos = [
                 'nombre_negocio' => $negocio, 'email' => $email, 'estado' => 'trial',
-                'trial_ends_at' => $ahora->copy()->addDays(RegistroController::DIAS_PRUEBA),
-                'suscripcion_hasta' => $ahora->copy()->addDays(RegistroController::DIAS_PRUEBA)->toDateString(),
+                'trial_ends_at' => $ahora->copy()->addDays(\App\Support\AjustesSuscripcion::diasPrueba()),
+                'suscripcion_hasta' => $ahora->copy()->addDays(\App\Support\AjustesSuscripcion::diasPrueba())->toDateString(),
                 'plan_id' => $plan->id ?? null, 'created_at' => $ahora, 'updated_at' => $ahora,
             ];
             if (Schema::hasColumn('tenants', 'rubro')) {

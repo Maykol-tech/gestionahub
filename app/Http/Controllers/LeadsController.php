@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\LandingLead;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** GEST-90: bandeja de leads de la plataforma (superadmin) con embudo Nuevo → Contactado → Demo → Ganado / Perdido. */
 class LeadsController extends Controller
 {
+    /** Claves de las etapas, leídas una sola vez por petición. */
+    private ?array $claves = null;
+
     private function consulta(Request $request)
     {
         $q = trim((string) $request->query('q'));
@@ -31,7 +35,7 @@ class LeadsController extends Controller
         return [
             'id' => $l->id, 'nombre' => $l->nombre, 'email' => $l->email, 'telefono' => $l->telefono,
             'mensaje' => $l->mensaje, 'notas' => $l->notas, 'fuente' => $l->fuente, 'oferta' => $l->oferta,
-            'etapa' => $l->etapa, 'tenant_id' => $l->tenant_id,
+            'etapa' => LandingLead::etapaDe($l->estado, $this->claves ??= LandingLead::claves()), 'tenant_id' => $l->tenant_id,
             'utm_source' => $l->utm_source ?? ($utm['utm_source'] ?? null),
             'utm_medium' => $l->utm_medium ?? ($utm['utm_medium'] ?? null),
             'utm_campaign' => $l->utm_campaign ?? ($utm['utm_campaign'] ?? null),
@@ -51,7 +55,7 @@ class LeadsController extends Controller
 
         return view('superadmin.leads', [
             'leads' => $filas,
-            'estados' => LandingLead::NOMBRES_ESTADO,
+            'estados' => LandingLead::etapas(),
             'fuentes' => LandingLead::query()->distinct()->pluck('fuente')->filter()->values(),
             'campanas' => LandingLead::query()->whereNotNull('utm_campaign')->distinct()->pluck('utm_campaign')->values(),
             'resumen' => [
@@ -69,7 +73,7 @@ class LeadsController extends Controller
     public function actualizar(Request $request, LandingLead $lead): JsonResponse
     {
         $datos = $request->validate([
-            'estado' => ['sometimes', 'in:' . implode(',', LandingLead::ESTADOS)],
+            'estado' => ['sometimes', 'string', Rule::in(LandingLead::claves())],
             'notas' => ['sometimes', 'nullable', 'string', 'max:3000'],
         ]);
         if (isset($datos['estado']) && $datos['estado'] !== 'nuevo' && ! $lead->contactado_at) {
@@ -83,14 +87,15 @@ class LeadsController extends Controller
     public function exportar(Request $request): StreamedResponse
     {
         $leads = $this->consulta($request)->get();
+        $etapas = LandingLead::etapas();
 
-        return response()->streamDownload(function () use ($leads) {
+        return response()->streamDownload(function () use ($leads, $etapas) {
             $f = fopen('php://output', 'w');
             fwrite($f, "\xEF\xBB\xBF");
             fputcsv($f, ['Fecha', 'Nombre', 'Correo', 'Teléfono', 'Etapa', 'Origen', 'utm_source', 'utm_medium', 'utm_campaign', 'Oferta', 'Mensaje', 'Notas']);
             foreach ($leads as $l) {
                 $r = $this->fila($l);
-                fputcsv($f, [$r['fecha'], $r['nombre'], $r['email'], $r['telefono'], LandingLead::NOMBRES_ESTADO[$r['etapa']],
+                fputcsv($f, [$r['fecha'], $r['nombre'], $r['email'], $r['telefono'], $etapas[$r['etapa']] ?? $r['etapa'],
                     $r['fuente'], $r['utm_source'], $r['utm_medium'], $r['utm_campaign'], $r['oferta'], $r['mensaje'], $r['notas']]);
             }
             fclose($f);

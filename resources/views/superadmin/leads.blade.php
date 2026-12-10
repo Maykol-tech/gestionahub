@@ -8,7 +8,7 @@
     <style>
         .ld-filtros { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
         .ld-filtros input, .ld-filtros select { width:auto; min-width:150px; }
-        .tablero { display:grid; grid-template-columns:repeat(5, minmax(220px, 1fr)); gap:12px; overflow-x:auto; padding-bottom:6px; }
+        .tablero { display:grid; gap:12px; overflow-x:auto; padding-bottom:6px; }
         .col { background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:10px; min-height:260px; transition:background .2s, border-color .2s; }
         .col.sobre { background:var(--acl); border-color:var(--accent); }
         .col-hd { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--fg2); margin:2px 4px 10px; }
@@ -21,6 +21,7 @@
         .card-l small { color:var(--fg3); font-size:11px; }
         .tag { display:inline-block; font-size:10px; font-weight:700; border-radius:99px; padding:2px 8px; background:var(--surface2); color:var(--fg2); margin:4px 4px 0 0; }
         .tag.utm { background:#EEF3FF; color:#3056D3; }
+        .tag.oferta { display:inline-flex; align-items:center; gap:4px; }
         @keyframes subirL { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
         .det-bg { position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; justify-content:flex-end; z-index:90; }
         .det { background:#fff; width:min(420px, 100%); height:100%; overflow:auto; padding:22px; animation:entrarD .25s ease both; }
@@ -37,8 +38,9 @@
 @endpush
 
 @section('contenido')
-@php($colores = ['nuevo' => '#3B82F6', 'contactado' => '#F59E0B', 'demo' => '#8B5CF6', 'ganado' => '#22C55E', 'perdido' => '#94A3B8'])
-<div x-data="leadsTablero(@js($leads), @js(url('superadmin/leads')))" @keydown.escape.window="abierto = null">
+{{-- Punto de cada etapa: neutro, salvo Nuevo, Ganado y Perdido (sin colores por categoría) --}}
+@php($colores = ['nuevo' => 'var(--accent)', 'ganado' => 'var(--green, #16A34A)', 'perdido' => 'var(--red, #DC2626)'])
+<div x-data="leadsTablero(@js($leads), @js(url('superadmin/leads')), @js($estados))" @keydown.escape.window="abierto = null">
     <div class="stat-row">
         <div class="stat fade-in"><div class="stat-lbl">Leads</div><div class="stat-val">{{ $resumen['total'] }}</div></div>
         <div class="stat fade-in" style="animation-delay:.05s"><div class="stat-lbl">Sin atender</div><div class="stat-val" style="{{ $resumen['nuevos'] ? 'color:#2563EB' : '' }}">{{ $resumen['nuevos'] }}</div></div>
@@ -65,11 +67,11 @@
         @endif
     </div>
 
-    <div class="tablero">
+    <div class="tablero" style="grid-template-columns:repeat({{ max(1, count($estados)) }}, minmax(220px, 1fr));">
         @foreach ($estados as $clave => $nombre)
             <div class="col" :class="{ sobre: sobre === '{{ $clave }}' }"
                  @dragover.prevent="sobre = '{{ $clave }}'" @dragleave="sobre = null" @drop.prevent="soltar('{{ $clave }}')">
-                <div class="col-hd"><span><i style="background:{{ $colores[$clave] }}"></i>{{ $nombre }}</span><span class="n" x-text="de('{{ $clave }}').length"></span></div>
+                <div class="col-hd"><span><i style="background:{{ $colores[$clave] ?? 'var(--fg3)' }}"></i>{{ $nombre }}</span><span class="n" x-text="de('{{ $clave }}').length"></span></div>
                 <template x-for="l in de('{{ $clave }}')" :key="l.id">
                     <div class="card-l" draggable="true" @dragstart="arrastrado = l.id; $el.classList.add('arrastrando')" @dragend="$el.classList.remove('arrastrando')" @click="abrir(l)">
                         <strong x-text="l.nombre"></strong>
@@ -77,7 +79,7 @@
                         <div>
                             <span class="tag" x-text="l.fuente"></span>
                             <template x-if="l.utm_source"><span class="tag utm" x-text="l.utm_source + (l.utm_campaign ? ' / ' + l.utm_campaign : '')"></span></template>
-                            <template x-if="l.oferta"><span class="tag" x-text="'🎁 ' + l.oferta"></span></template>
+                            <template x-if="l.oferta"><span class="tag oferta"><x-icon name="tag" size="11" /> <span x-text="l.oferta"></span></span></template>
                         </div>
                     </div>
                 </template>
@@ -122,9 +124,9 @@
 
 @push('scripts')
 <script>
-window.leadsTablero = window.leadsTablero || function (leads, base) {
+window.leadsTablero = window.leadsTablero || function (leads, base, nombres) {
     return {
-        leads, arrastrado: null, sobre: null, abierto: null, guardando: false,
+        leads, nombres: nombres || {}, arrastrado: null, sobre: null, abierto: null, guardando: false,
         de(etapa) { return this.leads.filter(l => l.etapa === etapa); },
         abrir(l) { this.abierto = { ...l }; },
         async enviar(id, cuerpo) {
@@ -141,7 +143,7 @@ window.leadsTablero = window.leadsTablero || function (leads, base) {
             const antes = l.etapa; l.etapa = etapa;
             const r = await this.enviar(l.id, { estado: etapa });
             if (! r) { l.etapa = antes; return; }
-            Alpine.store('toasts').push('Movido a ' + etapa, 'ok');
+            Alpine.store('toasts').push('Movido a ' + (this.nombres[etapa] || etapa), 'ok');
         },
         async mover(id, etapa) {
             const r = await this.enviar(id, { estado: etapa });

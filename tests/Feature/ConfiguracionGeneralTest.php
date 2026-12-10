@@ -26,7 +26,7 @@ class ConfiguracionGeneralTest extends TestCase
 
     public function test_cada_pestana_abre(): void
     {
-        foreach (['negocio', 'portada', 'apariencia', 'respaldos'] as $tab) {
+        foreach (['negocio', 'portada', 'apariencia', 'portal', 'respaldos'] as $tab) {
             $this->actingAs($this->super)->get('/superadmin/configuracion?tab=' . $tab)->assertOk();
         }
         // Pestañas en orden y el nombre anterior "plataforma" abre Negocio
@@ -47,8 +47,12 @@ class ConfiguracionGeneralTest extends TestCase
             'telefono' => '+51 987 654 321', 'correo' => 'hola@ejemplo.pe', 'direccion' => 'Av. Lima 123',
             'pie' => 'Soporte: soporte@ejemplo.pe', 'pie_texto' => 'Intelecta Lab', 'pie_url' => 'https://intelecta.pe', 'pie_pdf' => 'Pie del manual',
             'logo' => UploadedFile::fake()->image('negocio.png', 300, 100),
-            'privacidad' => "Tus datos se usan solo para el servicio.\nPuedes pedir su eliminación.",
         ])->assertRedirect('/superadmin/configuracion?tab=negocio')->assertSessionHasNoErrors();
+        // La política de privacidad se edita ahora en la pestaña Portal público
+        $this->actingAs($this->super)->post('/superadmin/configuracion/portal', [
+            'registro_abierto' => '1',
+            'privacidad' => "Tus datos se usan solo para el servicio.\nPuedes pedir su eliminación.",
+        ])->assertRedirect('/superadmin/configuracion?tab=portal')->assertSessionHasNoErrors();
 
         $this->assertSame('Mi Plataforma', Plataforma::nombre());
         $this->assertSame('20612345678', Plataforma::get('plataforma.ruc'));

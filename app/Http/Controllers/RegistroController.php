@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Plataforma;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,16 +19,30 @@ class RegistroController extends Controller
 {
     public const DIAS_PRUEBA = 14;
 
+    /** Texto por defecto cuando el superadmin cierra el registro (Configuración > Portal público). */
+    public const MENSAJE_CERRADO = 'Por ahora no estamos abriendo cuentas nuevas. Escríbenos y te avisamos cuando abramos.';
+
     public function mostrar(Request $request): Response
     {
+        $abierto = Plataforma::registroAbierto();
+        $superadmin = (bool) $request->user()?->hasRole('superadmin');
+
         return response()->view('publico.registro', [
             'planes' => $this->planes(),
             'plan' => $request->query('plan'),
+            // Cerrado: el visitante ve un aviso; el superadmin sigue viendo el formulario como vista previa
+            'cerrado' => ! $abierto && ! $superadmin,
+            'avisoCerrado' => ! $abierto && $superadmin,
+            'mensajeCerrado' => trim((string) Plataforma::get('portal.registro_mensaje', '')) ?: self::MENSAJE_CERRADO,
         ]);
     }
 
     public function registrar(Request $request): RedirectResponse
     {
+        if (! Plataforma::registroAbierto()) {
+            return redirect()->route('registro')->withErrors(['registro' => 'El registro de nuevas cuentas está cerrado.']);
+        }
+
         $datos = $request->validate([
             'nombre_negocio' => ['required', 'string', 'max:120'],
             'nombre' => ['required', 'string', 'max:120'],
@@ -51,10 +66,10 @@ class RegistroController extends Controller
                 'email' => $datos['email'],
                 // GEST-91: prueba gratis con fecha de fin; al vencer el panel queda en solo lectura
                 'estado' => 'trial',
-                'trial_ends_at' => $ahora->copy()->addDays(self::DIAS_PRUEBA),
+                'trial_ends_at' => $ahora->copy()->addDays(\App\Support\AjustesSuscripcion::diasPrueba()),
                 'rubro' => $datos['rubro'],
                 'plan_id' => $plan->id,
-                'suscripcion_hasta' => $ahora->copy()->addDays(self::DIAS_PRUEBA)->toDateString(),
+                'suscripcion_hasta' => $ahora->copy()->addDays(\App\Support\AjustesSuscripcion::diasPrueba())->toDateString(),
                 'created_at' => $ahora,
                 'updated_at' => $ahora,
             ];
@@ -89,7 +104,7 @@ class RegistroController extends Controller
 
         // GEST-82: el asistente de bienvenida prepara el panel según el rubro
         return redirect()->route('admin.bienvenida')
-            ->with('ok', 'Tu prueba gratis de ' . self::DIAS_PRUEBA . ' días empezó. Configura tu negocio para comenzar.');
+            ->with('ok', 'Tu prueba gratis de ' . \App\Support\AjustesSuscripcion::diasPrueba() . ' días empezó. Configura tu negocio para comenzar.');
     }
 
     /** GEST-90/99: cada registro entra al CRM de la plataforma como lead en etapa "Demo", con sus UTM. */

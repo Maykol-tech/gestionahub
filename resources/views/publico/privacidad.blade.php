@@ -1,10 +1,16 @@
-@php $nombre = \App\Support\Plataforma::nombre(); @endphp
+@php
+    // Página legal compartida: política de privacidad (por defecto) y términos y condiciones
+    $nombre = \App\Support\Plataforma::nombre();
+    $titulo = $titulo ?? 'Política de privacidad';
+    $legal = $legal ?? true;
+    $ruc = \App\Support\Plataforma::ruc();
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Política de privacidad · {{ $nombre }}</title>
+    <title>{{ $titulo }} · {{ $nombre }}</title>
     @if ($fav = \App\Support\Plataforma::imagen('apariencia.favicon'))<link rel="icon" href="{{ $fav }}">@endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,10 +33,14 @@
 <body>
     <header class="nav"><div><a href="{{ url('/landing') }}">{{ $nombre }}</a><a class="v" href="{{ url('/landing') }}">Volver al inicio</a></div></header>
     <main>
-        <h1>Política de privacidad</h1>
-        <p class="meta">Protección de datos personales · Ley N.° 29733{{ $p['nombre'] ? ' · ' . $p['nombre'] : '' }}{{ $p['ruc'] ? ' · RUC ' . $p['ruc'] : '' }}</p>
+        <h1>{{ $titulo }}</h1>
+        @if ($legal)
+        <p class="meta">Protección de datos personales · Ley N.° 29733{{ $p['nombre'] ? ' · ' . $p['nombre'] : '' }}{{ $ruc ? ' · RUC ' . $ruc : '' }}</p>
+        @else
+        <p class="meta">{{ $p['nombre'] ?: $nombre }}{{ $ruc ? ' · RUC ' . $ruc : '' }}</p>
+        @endif
         <div class="texto">{{ $texto }}</div>
-        @if ($p['correo'])<p style="margin-top:28px;font-size:15px;">Para ejercer tus derechos ARCO escríbenos a <a href="mailto:{{ $p['correo'] }}">{{ $p['correo'] }}</a>.</p>@endif
+        @if ($legal && $p['correo'])<p style="margin-top:28px;font-size:15px;">Para ejercer tus derechos ARCO escríbenos a <a href="mailto:{{ $p['correo'] }}">{{ $p['correo'] }}</a>.</p>@endif
     </main>
     <footer><div>© {{ date('Y') }} {{ $p['nombre'] ?: $nombre }}@if ($p['direccion']) · {{ $p['direccion'] }}@endif</div></footer>
 </body>

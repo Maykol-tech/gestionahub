@@ -89,13 +89,13 @@
             <div class="sec-ttl" style="margin-top:18px;">Datos de la empresa</div>
             <div class="g-11">
                 <div><label class="lbl" for="razon_social">Razón social</label><input class="inp" id="razon_social" name="razon_social" maxlength="150" value="{{ old('razon_social', $c['empresa']['razon_social']) }}" placeholder="Intelecta Lab S.A.C."></div>
-                <div><label class="lbl" for="ruc">RUC</label><input class="inp" id="ruc" name="ruc" inputmode="numeric" maxlength="11" value="{{ old('ruc', $c['empresa']['ruc']) }}" placeholder="11 dígitos"></div>
+                <div><label class="lbl" for="ruc_ver">RUC</label><input class="inp" id="ruc_ver" value="{{ \App\Support\Plataforma::ruc() }}" placeholder="Sin RUC" readonly disabled><div style="font-size:12px;color:var(--fg3);margin-top:4px;"><a href="{{ route('superadmin.configuracion', ['tab' => 'negocio']) }}">Se edita en Configuración general &gt; Negocio</a></div></div>
                 <div><label class="lbl" for="whatsapp">WhatsApp de ventas</label><input class="inp" id="whatsapp" name="whatsapp" maxlength="16" value="{{ old('whatsapp', $c['empresa']['whatsapp']) }}" placeholder="51987654321"></div>
                 <div><label class="lbl" for="video_url">Video de demostración (enlace de YouTube)</label><input class="inp" id="video_url" name="video_url" type="url" maxlength="255" value="{{ old('video_url', $c['empresa']['video_url']) }}" placeholder="https://youtube.com/…"></div>
                 <div><label class="lbl" for="terminos_url">Enlace a los términos y condiciones</label><input class="inp" id="terminos_url" name="terminos_url" type="url" maxlength="255" value="{{ old('terminos_url', $c['empresa']['terminos_url']) }}" placeholder="https://…"></div>
                 <div><label class="lbl" for="privacidad_url">Enlace a la política de privacidad</label><input class="inp" id="privacidad_url" name="privacidad_url" type="url" maxlength="255" value="{{ old('privacidad_url', $c['empresa']['privacidad_url']) }}" placeholder="https://…"></div>
             </div>
-            @foreach (['razon_social', 'ruc', 'whatsapp', 'video_url', 'terminos_url', 'privacidad_url'] as $campo)
+            @foreach (['razon_social', 'whatsapp', 'video_url', 'terminos_url', 'privacidad_url'] as $campo)
                 @error($campo)<div style="color:var(--red,#DC2626);font-size:12px;margin-top:6px;">{{ $message }}</div>@enderror
             @endforeach
 

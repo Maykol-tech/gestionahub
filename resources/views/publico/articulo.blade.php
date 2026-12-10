@@ -1,4 +1,6 @@
 @php
+    // Con el registro cerrado (Portal público) los botones llevan al contacto de la landing
+    $urlRegistro = \App\Support\Plataforma::registroAbierto() ? route('registro') : route('landing') . '#contacto';
     // El artículo trae HTML ya limpio (editor del superadmin) o bloques ['h'|'p'] (ejemplos)
     $html = $post['html'] ?? '';
     // Tiempo de lectura: palabras del cuerpo a ~200 por minuto (mínimo 1)
@@ -137,7 +139,7 @@
     <header class="nav">
         <div class="nav-in">
             <a href="{{ url('/landing') }}" class="logo"><span class="logo-m">G</span> GestionaHub</a>
-            <a href="{{ route('registro') }}" class="nav-cta">{{ $contenido['hero']['cta'] ?? 'Pruébalo gratis' }}</a>
+            <a href="{{ $urlRegistro }}" class="nav-cta">{{ $contenido['hero']['cta'] ?? 'Pruébalo gratis' }}</a>
         </div>
     </header>
 
@@ -187,7 +189,7 @@
             <div class="cta-in">
                 <h3>¿Listo para ordenar tu negocio?</h3>
                 <p>Prueba GestionaHub gratis durante 14 días, sin tarjeta.</p>
-                <a class="btn" href="{{ route('registro') }}">
+                <a class="btn" href="{{ $urlRegistro }}">
                     {{ $contenido['hero']['cta'] ?? 'Pruébalo gratis' }}
                     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </a>

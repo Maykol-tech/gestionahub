@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('titulo', 'Configuración general')
-@section('subtitulo', 'Datos del negocio, login, apariencia, respaldos y mantenimiento')
+@section('subtitulo', 'Negocio, login, portal público, leads, planes, módulos y respaldos')
 
 @php
     $p = $c['plataforma'];
@@ -19,8 +19,8 @@
 @push('styles')
     @include('admin.modulos._base')
     <style>
-        .cf-tabs { display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--border); padding:0 8px; }
-        .cf-tabs a { padding:13px 14px; font-size:13px; font-weight:600; color:var(--fg2); text-decoration:none; border-bottom:2px solid transparent; white-space:nowrap; display:inline-flex; align-items:center; gap:7px; }
+        .cf-tabs { display:flex; gap:0; overflow-x:auto; border-bottom:1px solid var(--border); padding:0 6px; }
+        .cf-tabs a { padding:13px 10px; font-size:13px; font-weight:600; color:var(--fg2); text-decoration:none; border-bottom:2px solid transparent; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
         .cf-tabs a.on { color:var(--accent); border-bottom-color:var(--accent); }
         .cf-body { padding:18px; }
         .cf-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px 16px; }
@@ -88,7 +88,7 @@
         <nav class="cf-tabs">
             @foreach ($pestanas as $k => $v)
                 <a href="{{ route('superadmin.configuracion', ['tab' => $k]) }}" class="{{ $tab === $k ? 'on' : '' }}">
-                    <x-icon :name="['negocio' => 'briefcase', 'portada' => 'lock', 'apariencia' => 'image', 'respaldos' => 'shield'][$k]" size="15" /> {{ $v }}
+                    <x-icon :name="['negocio' => 'briefcase', 'portada' => 'lock', 'apariencia' => 'image', 'portal' => 'globe', 'leads' => 'users', 'planes' => 'card', 'modulos' => 'layers', 'respaldos' => 'shield'][$k] ?? 'settings'" size="15" /> {{ $v }}
                 </a>
             @endforeach
         </nav>
@@ -101,7 +101,7 @@
             <div class="cf-grid">
                 <div><label class="lbl" for="nombre_sistema">Nombre del sistema</label><input class="inp" id="nombre_sistema" name="nombre_sistema" maxlength="60" required value="{{ old('nombre_sistema', $p['nombre_sistema']) }}"><div class="cf-ayuda">Se ve en las pestañas del navegador, el login y los documentos PDF.</div></div>
                 <div><label class="lbl" for="nombre">Nombre del negocio o razón social</label><input class="inp" id="nombre" name="nombre" maxlength="150" required value="{{ old('nombre', $p['nombre']) }}"></div>
-                <div><label class="lbl" for="ruc">RUC</label><input class="inp" id="ruc" name="ruc" inputmode="numeric" maxlength="11" value="{{ old('ruc', $p['ruc']) }}"></div>
+                <div><label class="lbl" for="ruc">RUC</label><input class="inp" id="ruc" name="ruc" inputmode="numeric" maxlength="11" value="{{ old('ruc', \App\Support\Plataforma::ruc()) }}"><div class="cf-ayuda">Es el RUC que se muestra en la landing, el Libro de Reclamaciones y la política de privacidad.</div></div>
                 <div><label class="lbl" for="sigla">Sigla</label><input class="inp" id="sigla" name="sigla" maxlength="12" value="{{ old('sigla', $p['sigla']) }}"></div>
                 <div><label class="lbl" for="telefono">Teléfono</label><input class="inp" id="telefono" name="telefono" maxlength="30" value="{{ old('telefono', $p['telefono']) }}"></div>
                 <div><label class="lbl" for="correo">Correo de contacto</label><input class="inp" type="email" id="correo" name="correo" maxlength="150" value="{{ old('correo', $p['correo']) }}"></div>
@@ -125,9 +125,7 @@
                 <div class="full cf-ayuda" style="margin-top:0;">Se muestra como «Desarrollado por …» en el pie del panel; con URL, el nombre es un enlace.</div>
             </div>
 
-            <div class="sec-ttl cf-sec">Política de privacidad (Ley 29733)</div>
-            <textarea class="inp" id="privacidad" name="privacidad" rows="7" maxlength="20000" placeholder="Texto de la política de protección de datos personales">{{ old('privacidad', $p['privacidad']) }}</textarea>
-            <div class="cf-ayuda">Se publica en <a href="{{ route('privacidad') }}" target="_blank" rel="noopener">{{ url('/privacidad') }}</a>. Deja el campo vacío si usas una página externa.</div>
+            <div class="cf-ayuda" style="margin-top:16px;">La política de privacidad y los términos y condiciones se editan en la pestaña <a href="{{ route('superadmin.configuracion', ['tab' => 'portal']) }}">Portal público</a>.</div>
 
             <div class="cf-pie"><button class="btn btn-p" type="submit">Guardar cambios</button></div>
         </form>
@@ -224,6 +222,26 @@
 
             <div class="cf-pie"><button class="btn btn-p" type="submit">Guardar cambios</button></div>
         </form>
+        @endif
+
+        {{-- ======= PORTAL PÚBLICO ======= --}}
+        @if ($tab === 'portal')
+            @include('superadmin.configuracion._portal')
+        @endif
+
+        {{-- ======= LEADS ======= --}}
+        @if ($tab === 'leads')
+            @include('superadmin.configuracion._leads')
+        @endif
+
+        {{-- ======= PLANES Y SUSCRIPCIONES ======= --}}
+        @if ($tab === 'planes')
+            @include('superadmin.configuracion._planes')
+        @endif
+
+        {{-- ======= MÓDULOS ======= --}}
+        @if ($tab === 'modulos')
+            @include('superadmin.configuracion._modulos')
         @endif
 
         {{-- ======= RESPALDOS Y MANTENIMIENTO ======= --}}

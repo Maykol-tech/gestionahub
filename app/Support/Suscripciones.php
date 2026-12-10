@@ -57,7 +57,7 @@ class Suscripciones
         }
         foreach (self::PLANES_BASE as [$slug, $nombre, $mes, $anio, $usuarios, $sucursales]) {
             DB::table('planes_saas')->insertOrIgnore([
-                'slug' => $slug, 'nombre' => $nombre, 'precio_mensual' => $mes, 'precio_anual' => $anio,
+                'slug' => $slug, 'nombre' => $nombre, 'precio_mensual' => $mes, 'precio_anual' => AjustesSuscripcion::precioAnualDe((float) $mes),
                 'max_usuarios' => $usuarios, 'max_sucursales' => $sucursales, 'activo' => true,
             ]);
         }
@@ -66,7 +66,7 @@ class Suscripciones
     public static function precio(object $plan, string $ciclo): float
     {
         if ($ciclo === 'anual') {
-            return (float) $plan->precio_anual > 0 ? (float) $plan->precio_anual : round((float) $plan->precio_mensual * 10, 2);
+            return (float) $plan->precio_anual > 0 ? (float) $plan->precio_anual : AjustesSuscripcion::precioAnualDe((float) $plan->precio_mensual);
         }
 
         return (float) $plan->precio_mensual;

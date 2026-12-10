@@ -459,12 +459,12 @@ class ModulosController extends DashboardController
                 ])), 'faltan' => []];
 
                 return ['id' => $p->id, 'slug' => $p->slug, 'nombre' => $p->nombre, 'precio' => (float) $p->precio_mensual,
-                    'anual' => (float) $p->precio_anual, 'beneficios' => $base['beneficios'], 'faltan' => $base['faltan']];
+                    'anual' => \App\Support\Suscripciones::precio($p, 'anual'), 'beneficios' => $base['beneficios'], 'faltan' => $base['faltan']];
             });
         }
         $desdeTabla = $planes->isNotEmpty();
         if (! $desdeTabla) {
-            $planes = collect(self::PLANES_BASE)->map(fn ($p) => $p + ['id' => null, 'anual' => $p['precio'] * 10]);
+            $planes = collect(self::PLANES_BASE)->map(fn ($p) => $p + ['id' => null, 'anual' => \App\Support\AjustesSuscripcion::precioAnualDe((float) $p['precio'])]);
         }
 
         $actual = null;

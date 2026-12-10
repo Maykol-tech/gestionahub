@@ -146,8 +146,10 @@ class RespaldosController extends Controller
 
     private function datosLeads(): array
     {
+        $etapas = LandingLead::etapas();
+        $claves = array_keys($etapas);
         $filas = LandingLead::query()->latest()->limit(self::MAX_FILAS)->get()
-            ->map(fn ($l) => [$this->fecha($l->created_at), $l->nombre, $l->email, $l->telefono, LandingLead::NOMBRES_ESTADO[$l->estado] ?? $l->estado, $l->fuente, $l->oferta, $l->mensaje])
+            ->map(fn ($l) => [$this->fecha($l->created_at), $l->nombre, $l->email, $l->telefono, $etapas[LandingLead::etapaDe($l->estado, $claves)] ?? $l->estado, $l->fuente, $l->oferta, $l->mensaje])
             ->all();
 
         return [[

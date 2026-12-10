@@ -18,7 +18,7 @@ class Prueba
     public const DIAS = 14;
     public const AVISOS = [7, 3, 1];
     /** Días de gracia cuando un cobro recurrente falla antes de pasar a solo lectura. */
-    public const GRACIA = 3;
+    public const GRACIA = 3; // valor por defecto: el que vale está en AjustesSuscripcion::gracia()
 
     /** Rutas que siguen funcionando en solo lectura: pagar, cerrar sesión y desbloquear la pantalla. */
     public const RUTAS_PERMITIDAS = [
@@ -34,6 +34,9 @@ class Prueba
             return $vacio;
         }
         $clave = $tenant->id . '|' . ($tenant->estado ?? '') . '|' . ($tenant->trial_ends_at ?? '') . '|' . ($tenant->suscripcion_hasta ?? '');
+        // La gracia se puede cambiar en Configuración: forma parte de la clave para no usar un resultado viejo
+        $gracia = AjustesSuscripcion::gracia();
+        $clave .= '|' . $gracia;
         if (isset(self::$cache[$clave])) {
             return self::$cache[$clave];
         }
@@ -54,7 +57,7 @@ class Prueba
             // Vale la fecha más lejana entre la suscripción y tenants.suscripcion_hasta; pasada la gracia, solo lectura.
             // Sin ninguna fecha (negocio demo o activado a mano) no se bloquea.
             $fin = self::finPagado($tenant);
-            if ($fin && $fin->copy()->addDays(self::GRACIA)->isPast()) {
+            if ($fin && $fin->copy()->addDays($gracia)->isPast()) {
                 $r['vencida'] = true;
                 $r['solo_lectura'] = true;
                 $r['motivo'] = 'pago';
@@ -88,18 +91,22 @@ class Prueba
         self::$cache = [];
     }
 
-    /** Envía los avisos de 7, 3 y 1 días (una sola vez cada uno). Devuelve cuántos envió. */
+    /** Envía los avisos configurados (por defecto a los 7, 3 y 1 días; una sola vez cada uno). Devuelve cuántos envió. */
     public static function enviarAvisos(): int
     {
         $enviados = 0;
+        $avisos = AjustesSuscripcion::avisos();
+        if (! $avisos) {
+            return 0;
+        }
         $tenants = DB::table('tenants')->where('estado', 'trial')->whereNotNull('trial_ends_at')
-            ->where('trial_ends_at', '>', now())->where('trial_ends_at', '<=', now()->addDays(8))->get();
+            ->where('trial_ends_at', '>', now())->where('trial_ends_at', '<=', now()->addDays(max($avisos) + 1))->get();
 
         foreach ($tenants as $t) {
             $dias = self::de($t)['dias'];
             $ya = json_decode((string) ($t->trial_avisos ?? '[]'), true) ?: [];
             // El aviso que toca es el más chico que ya alcanzó (ej. si quedan 2 días, el de 3)
-            $toca = collect(self::AVISOS)->filter(fn ($a) => $dias <= $a)->sort()->first();
+            $toca = collect($avisos)->filter(fn ($a) => $dias <= $a)->sort()->first();
             if (! $toca || in_array($toca, $ya, true)) {
                 continue;
             }

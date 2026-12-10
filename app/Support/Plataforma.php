@@ -54,6 +54,26 @@ class Plataforma
             'form_subtitulo' => 'Administra tu negocio desde cualquier lugar.',
             'mensaje' => '',
         ],
+        // Portal público: páginas legales, registro de negocios y aviso del Libro de Reclamaciones
+        'portal' => [
+            'terminos' => '',
+            'registro_abierto' => true,
+            'registro_mensaje' => '',
+            'reclamos_correo' => '',
+        ],
+        // Leads de la plataforma: etapas del embudo (lista de {clave, nombre}; vacío = las de siempre) y aviso por correo
+        'leads' => [
+            'etapas' => [],
+            'aviso_activo' => false,
+            'aviso_correo' => '',
+        ],
+        // Suscripción SaaS: prueba gratis, avisos, días de gracia y meses cobrados en el plan anual (ver AjustesSuscripcion)
+        'suscripciones' => [
+            'dias_prueba' => 14,
+            'avisos' => [7, 3, 1],
+            'gracia' => 3,
+            'meses_anual' => 10,
+        ],
     ];
 
     /** Toda la configuración, con los valores por defecto debajo de lo guardado. */
@@ -120,6 +140,50 @@ class Plataforma
         }
 
         return null;
+    }
+
+    /** ¿Se pueden crear cuentas nuevas? Solo queda cerrado si se guardó explícitamente como apagado. */
+    public static function registroAbierto(): bool
+    {
+        $v = self::get('portal.registro_abierto', true);
+
+        return ! ($v === false || $v === 0 || $v === '0' || $v === 'false');
+    }
+
+    /**
+     * Enlace a una página legal ('privacidad' | 'terminos'): la página interna si tiene texto,
+     * si no la URL externa del editor de la landing, o null si no hay ninguna.
+     */
+    public static function urlLegal(string $tipo): ?string
+    {
+        $clave = ['privacidad' => 'plataforma.privacidad', 'terminos' => 'portal.terminos'][$tipo] ?? null;
+        if ($clave === null) {
+            return null;
+        }
+        if (trim((string) self::get($clave, '')) !== '') {
+            return route($tipo);
+        }
+        try {
+            $externa = trim((string) (\App\Models\LandingContenido::todo()['empresa'][$tipo . '_url'] ?? ''));
+        } catch (\Throwable) {
+            $externa = '';
+        }
+
+        return $externa !== '' ? $externa : null;
+    }
+
+    /** RUC de la plataforma (Configuración general > Negocio); si falta, el que quedó en el editor de la landing. */
+    public static function ruc(): string
+    {
+        $ruc = trim((string) self::get('plataforma.ruc', ''));
+        if ($ruc !== '') {
+            return $ruc;
+        }
+        try {
+            return trim((string) (\App\Models\LandingContenido::todo()['empresa']['ruc'] ?? ''));
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     /** URL pública de una imagen guardada (logo, favicon, imagen del login) o null. */

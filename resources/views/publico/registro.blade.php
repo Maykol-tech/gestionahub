@@ -58,7 +58,7 @@
     @include('publico._gtm')
 </head>
 <body>
-@php $dias = \App\Http\Controllers\RegistroController::DIAS_PRUEBA; @endphp
+@php $dias = \App\Support\AjustesSuscripcion::diasPrueba(); @endphp
 <div class="wrap">
     <section class="brand">
         <a class="logo" href="{{ route('landing') }}"><span class="logo-ico">G</span> GestionaHub</a>
@@ -77,8 +77,19 @@
 
     <section class="side">
         <div class="card">
+            @if ($cerrado ?? false)
+            {{-- Registro cerrado desde Configuración > Portal público: aviso en lugar del formulario --}}
+            <h2>Registro cerrado por ahora</h2>
+            <p class="sub">{{ $mensajeCerrado }}</p>
+            <a class="btn" href="{{ route('landing') }}#contacto" style="text-decoration:none;">Escríbenos</a>
+            <p class="nota">¿Ya tienes cuenta? <a href="{{ url('/login') }}">Ingresar</a></p>
+            @else
             <h2>Prueba gratis {{ $dias }} días</h2>
             <p class="sub">Sin tarjeta. Crea tu cuenta y empieza a vender hoy.</p>
+
+            @if ($avisoCerrado ?? false)
+                <div class="preview"><strong>El registro está cerrado:</strong> los visitantes ven un aviso en lugar del formulario. <a href="{{ route('superadmin.configuracion', ['tab' => 'portal']) }}">Cambiarlo en Portal público</a>.</div>
+            @endif
 
             @auth
                 <div class="preview">Estás viendo esta página como vista previa porque tienes la sesión iniciada. Para crear otra cuenta, <a href="{{ route('admin.dashboard') }}">vuelve al panel</a> y cierra sesión.</div>
@@ -140,13 +151,17 @@
                     </div>
                 </div>
 
-                @php $emp = \App\Models\LandingContenido::todo()['empresa'] ?? []; @endphp
-                <label class="chk"><input type="checkbox" name="terminos" value="1" required> <span>Acepto los @if (! empty($emp['terminos_url']))<a href="{{ $emp['terminos_url'] }}" target="_blank" rel="noopener">términos</a>@else términos @endif y la @if (! empty($emp['privacidad_url']))<a href="{{ $emp['privacidad_url'] }}" target="_blank" rel="noopener">política de privacidad</a>@else política de privacidad @endif.</span></label>
+                @php
+                    $urlTerminos = \App\Support\Plataforma::urlLegal('terminos');
+                    $urlPrivacidad = \App\Support\Plataforma::urlLegal('privacidad');
+                @endphp
+                <label class="chk"><input type="checkbox" name="terminos" value="1" required> <span>Acepto los @if ($urlTerminos)<a href="{{ $urlTerminos }}" target="_blank" rel="noopener">términos</a>@else términos @endif y la @if ($urlPrivacidad)<a href="{{ $urlPrivacidad }}" target="_blank" rel="noopener">política de privacidad</a>@else política de privacidad @endif.</span></label>
                 @error('terminos') <div class="ferr" style="margin:-12px 0 14px;">{{ $message }}</div> @enderror
 
                 <button class="btn" type="submit" @auth disabled title="Cierra sesión para crear otra cuenta" @endauth>Empezar prueba gratis</button>
             </form>
             <p class="nota">¿Ya tienes cuenta? <a href="{{ url('/login') }}">Ingresar</a></p>
+            @endif
             <p class="legal">Conexión segura · Tus datos están protegidos</p>
         </div>
     </section>

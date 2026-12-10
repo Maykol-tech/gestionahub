@@ -71,7 +71,7 @@ class OnboardingController extends DashboardController
             'color_secundario' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'modulos' => ['nullable', 'array'],
-            'modulos.*' => ['string', 'in:' . implode(',', array_keys(PlantillasRubro::MODULOS_OPCIONALES))],
+            'modulos.*' => PlantillasRubro::reglaModulos(),
             'ejemplos' => ['nullable', 'boolean'],
         ], [
             'rubro.required' => 'Elige el rubro de tu negocio.',

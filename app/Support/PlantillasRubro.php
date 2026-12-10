@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Validation\Rule;
+
 /**
  * Rubros y plantillas (GEST-82, 83 y 84).
  *  - Cada rubro sugiere categorías, servicios, módulos del menú y textos de ejemplo.
@@ -159,6 +161,12 @@ class PlantillasRubro
     public static function modulosDe(?string $rubro): array
     {
         return (self::CATALOGO[$rubro ?? 'otro'] ?? self::CATALOGO['otro'])['modulos'];
+    }
+
+    /** Regla de validación para cada módulo opcional elegido (asistente y Configuración > Módulos). */
+    public static function reglaModulos(): array
+    {
+        return ['string', Rule::in(array_keys(self::MODULOS_OPCIONALES))];
     }
 
     /** Módulos opcionales que se ocultan según los que el negocio eligió. */

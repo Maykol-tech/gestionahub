@@ -89,13 +89,14 @@ class LandingSuscripcionTest extends TestCase
         $super = $this->usuario('superadmin');
         $base = ['hero_titulo' => 'Hola', 'hero_subtitulo' => 'Sub', 'hero_cta' => 'Probar', 'pie_texto' => '© GH',
             'beneficio' => array_fill(0, 3, ['titulo' => 'T', 'texto' => 'X'])];
-        $this->actingAs($super)->post('/superadmin/landing', $base + ['ruc' => '123'])->assertSessionHasErrors('ruc');
+        // El RUC ya no se edita en el editor de la landing: viene de Configuración general > Negocio
+        \App\Support\Plataforma::guardar(['plataforma.ruc' => '20612345678']);
 
         $this->actingAs($super)->post('/superadmin/landing', $base + [
             'cifras_mostrar' => '1',
             'cifra' => [['valor' => 35, 'sufijo' => '+', 'texto' => 'negocios activos'], ['valor' => 0, 'sufijo' => '', 'texto' => ''],
                 ['valor' => 0, 'sufijo' => '', 'texto' => ''], ['valor' => 0, 'sufijo' => '', 'texto' => '']],
-            'razon_social' => 'Intelecta Lab S.A.C.', 'ruc' => '20612345678', 'whatsapp' => '+51 987 654 321',
+            'razon_social' => 'Intelecta Lab S.A.C.', 'whatsapp' => '+51 987 654 321',
             'video_url' => 'https://youtube.com/watch?v=demo', 'terminos_url' => 'https://ejemplo.pe/terminos', 'privacidad_url' => 'https://ejemplo.pe/privacidad',
         ])->assertSessionHasNoErrors();
 

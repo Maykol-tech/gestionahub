@@ -14,6 +14,11 @@ class RegistroController extends Controller
 {
     public function register(Request $request)
     {
+        // Registro cerrado desde Configuración > Portal público
+        if (! \App\Support\Plataforma::registroAbierto()) {
+            return response()->json(['success' => false, 'data' => null, 'message' => 'El registro de nuevas cuentas está cerrado.'], 403);
+        }
+
         // 1. Validar datos
         $request->validate([
             'nombre' => 'required|string|max:255',
@@ -23,13 +28,13 @@ class RegistroController extends Controller
             'password' => 'required|string|min:8',
         ]);
 
-        // 2. Crear el Tenant en modo Trial (14 días)
+        // 2. Crear el Tenant en modo Trial (días de Configuración > Planes)
         $tenant = Tenant::create([
             'nombre_negocio' => $request->negocio,
             'email' => $request->email,
             'telefono' => $request->telefono,
             'estado' => 'trial',
-            'trial_ends_at' => Carbon::now()->addDays(14),
+            'trial_ends_at' => Carbon::now()->addDays(\App\Support\AjustesSuscripcion::diasPrueba()),
             // 'plan_id' => Plan::where('slug', 'emprendedor')->first()->id, // Opcional por ahora
         ]);
 

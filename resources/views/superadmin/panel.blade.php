@@ -147,11 +147,13 @@
                 <thead>
                     <tr>
                         <th>Plan</th>
-                        <th class="num">Precio mensual</th>
+                        <th class="num">Mensual</th>
+                        <th class="num">Anual</th>
+                        <th class="num">Usuarios</th>
                         <th class="num">Sucursales</th>
                         <th class="num">Negocios</th>
                         <th>Estado</th>
-                        <th style="width:90px;"></th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -162,6 +164,11 @@
                                 <div style="font-size:11px;color:var(--fg3);" x-text="p.slug"></div>
                             </td>
                             <td class="num" x-text="'S/ ' + Number(p.precio_mensual).toFixed(2)"></td>
+                            <td class="num">
+                                <span x-text="'S/ ' + Number(p.precio_anual).toFixed(2)"></span>
+                                <div style="font-size:11px;color:var(--fg3);" x-text="p.precio_anual_propio !== null ? 'Precio propio' : 'Automático'"></div>
+                            </td>
+                            <td class="num" x-text="p.max_usuarios"></td>
                             <td class="num" x-text="p.max_sucursales"></td>
                             <td class="num" x-text="p.negocios"></td>
                             <td><span class="chip" :style="p.activo ? 'background:#DCFCE7;color:#15803D' : 'background:#E2E8F0;color:#475569'" x-text="p.activo ? 'Activo' : 'Oculto'"></span></td>
@@ -236,7 +243,7 @@
          x-transition:enter="m-enter" x-transition:enter-start="m-from" x-transition:enter-end="m-to"
          x-transition:leave="m-leave" x-transition:leave-start="m-to" x-transition:leave-end="m-from"
          @mousedown.self="modal = null">
-        <form class="modal" style="max-width:520px;" @submit.prevent="guardarPlan()" novalidate>
+        <form class="modal" style="max-width:620px;" @submit.prevent="guardarPlan()" novalidate>
             <div class="modal-hd">
                 <div class="modal-ico"><x-icon name="settings" size="18" /></div>
                 <div>
@@ -265,13 +272,36 @@
                         <div class="ferr" x-show="errores.precio_mensual" x-text="errores.precio_mensual ? errores.precio_mensual[0] : ''"></div>
                     </div>
                     <div class="field">
+                        <label class="lbl" for="pl-anual">Precio anual (S/)</label>
+                        <input class="inp" id="pl-anual" type="number" min="0.01" step="0.01" x-model="pl.precio_anual" :placeholder="anualAuto()" :class="{ err: errores.precio_anual }">
+                        <div class="ferr" x-show="errores.precio_anual" x-text="errores.precio_anual ? errores.precio_anual[0] : ''"></div>
+                        <div style="font-size:11px;color:var(--fg3);margin-top:4px;">Vacío = automático (<span x-text="mesesAnual"></span> meses)</div>
+                    </div>
+                    <div class="field">
+                        <label class="lbl" for="pl-usu">Usuarios *</label>
+                        <input class="inp" id="pl-usu" type="number" min="1" max="1000" step="1" x-model.number="pl.max_usuarios" :class="{ err: errores.max_usuarios }">
+                        <div class="ferr" x-show="errores.max_usuarios" x-text="errores.max_usuarios ? errores.max_usuarios[0] : ''"></div>
+                    </div>
+                </div>
+                <div class="campos-3">
+                    <div class="field">
                         <label class="lbl" for="pl-suc">Sucursales *</label>
-                        <input class="inp" id="pl-suc" type="number" min="1" max="500" step="1" x-model.number="pl.max_sucursales" :class="{ err: errores.max_sucursales }">
+                        <input class="inp" id="pl-suc" type="number" min="1" max="127" step="1" x-model.number="pl.max_sucursales" :class="{ err: errores.max_sucursales }">
                         <div class="ferr" x-show="errores.max_sucursales" x-text="errores.max_sucursales ? errores.max_sucursales[0] : ''"></div>
                     </div>
                     <div class="field" style="display:flex;align-items:end;">
                         <label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input type="checkbox" x-model="pl.activo"> Visible</label>
                     </div>
+                </div>
+                <div class="field">
+                    <div class="lbl">Módulos del plan (informativo: todavía no bloquea el acceso)</div>
+                    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:6px 12px;max-height:190px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:10px;">
+                        @foreach (\App\Support\PlantillasRubro::MODULOS_OPCIONALES as $clave => $nombre)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input type="checkbox" value="{{ $clave }}" x-model="pl.modulos"> {{ $nombre }}</label>
+                        @endforeach
+                    </div>
+                    <div style="font-size:11px;color:var(--fg3);margin-top:4px;">Sin ninguno marcado, el plan incluye todos los módulos.</div>
+                    <div class="ferr" x-show="errores['modulos.0'] || errores.modulos" x-text="(errores.modulos || errores['modulos.0'] || [''])[0]"></div>
                 </div>
             </div>
             <div class="modal-ft">
@@ -292,11 +322,14 @@
             suspendido: 'background:#FEE2E2;color:#B91C1C',
             cancelado: 'background:#E2E8F0;color:#475569',
         };
-        const planVacio = () => ({ nombre: '', slug: '', precio_mensual: 0, max_sucursales: 1, activo: true });
+        const planVacio = () => ({ nombre: '', slug: '', precio_mensual: 0, precio_anual: '', max_usuarios: 3, max_sucursales: 1, modulos: [], activo: true });
+        const mesesAnual = @js(\App\Support\AjustesSuscripcion::mesesAnual());
+        // Abre la pestaña Planes si llega con ?tab=planes o #planes (enlace desde Configuración)
+        const tabInicial = (new URLSearchParams(location.search).get('tab') === 'planes' || location.hash === '#planes') ? 'planes' : 'negocios';
 
         return {
             negocios, planes, estados,
-            tab: 'negocios', buscar: '', filtroEstado: '',
+            tab: tabInicial, buscar: '', mesesAnual, filtroEstado: '',
             modal: null, sel: null, ext: { dias: 30, plan_id: '' },
             editandoPlan: null, pl: planVacio(), errores: {}, guardando: false,
 
@@ -331,8 +364,13 @@
             abrirPlan(p = null) {
                 this.errores = {};
                 this.editandoPlan = p ? p.id : null;
-                this.pl = p ? { nombre: p.nombre, slug: p.slug, precio_mensual: p.precio_mensual, max_sucursales: p.max_sucursales, activo: p.activo } : planVacio();
+                this.pl = p ? { nombre: p.nombre, slug: p.slug, precio_mensual: p.precio_mensual, precio_anual: p.precio_anual_propio ?? '',
+                    max_usuarios: p.max_usuarios || 1, max_sucursales: p.max_sucursales, modulos: [...(p.modulos || [])], activo: p.activo } : planVacio();
                 this.modal = 'plan';
+            },
+            anualAuto() {
+                const v = Math.round((Number(this.pl.precio_mensual) || 0) * mesesAnual * 100) / 100;
+                return v.toFixed(2);
             },
             async guardarPlan() {
                 this.guardando = true; this.errores = {};

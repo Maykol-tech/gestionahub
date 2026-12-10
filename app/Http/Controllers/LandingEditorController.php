@@ -89,13 +89,11 @@ class LandingEditorController extends Controller
             'cifra.*.sufijo' => ['nullable', 'string', 'max:8'],
             'cifra.*.texto' => ['nullable', 'string', 'max:60'],
             'razon_social' => ['nullable', 'string', 'max:150'],
-            'ruc' => ['nullable', 'digits:11'],
             'whatsapp' => ['nullable', 'regex:/^\+?[0-9 ]{9,16}$/'],
             'video_url' => ['nullable', 'url', 'max:255'],
             'terminos_url' => ['nullable', 'url', 'max:255'],
             'privacidad_url' => ['nullable', 'url', 'max:255'],
         ], [
-            'ruc.digits' => 'El RUC debe tener 11 dígitos.',
             'whatsapp.regex' => 'Escribe el WhatsApp solo con números, por ejemplo 51987654321.',
         ]);
 
@@ -126,15 +124,17 @@ class LandingEditorController extends Controller
                 ], array_values($datos['cifra'])),
             ]);
         }
-        LandingContenido::guardar('empresa', [
-            'razon_social' => $datos['razon_social'] ?? '',
-            'ruc' => $datos['ruc'] ?? '',
-            // Solo digitos, listo para wa.me
-            'whatsapp' => preg_replace('/\D/', '', (string) ($datos['whatsapp'] ?? '')),
-            'video_url' => $datos['video_url'] ?? '',
-            'terminos_url' => $datos['terminos_url'] ?? '',
-            'privacidad_url' => $datos['privacidad_url'] ?? '',
-        ]);
+        // Datos de la empresa: solo se cambian los campos que llegan en el formulario (el de SEO y analítica
+        // no los envía y antes los borraba). El RUC se edita en Configuración general > Negocio; el guardado aquí se conserva.
+        $empresa = (array) (LandingContenido::query()->where('seccion', 'empresa')->first()?->contenido ?? []);
+        foreach (['razon_social', 'whatsapp', 'video_url', 'terminos_url', 'privacidad_url'] as $campo) {
+            if ($request->exists($campo)) {
+                $valor = (string) ($datos[$campo] ?? '');
+                // Solo digitos, listo para wa.me
+                $empresa[$campo] = $campo === 'whatsapp' ? preg_replace('/\D/', '', $valor) : $valor;
+            }
+        }
+        LandingContenido::guardar('empresa', $empresa);
 
         return back()->with('ok', 'Landing actualizada.');
     }
@@ -183,7 +183,7 @@ class LandingEditorController extends Controller
 
     public function estadoLead(Request $request, LandingLead $lead): RedirectResponse
     {
-        $datos = $request->validate(['estado' => ['required', 'in:' . implode(',', LandingLead::ESTADOS)]]);
+        $datos = $request->validate(['estado' => ['required', 'string', \Illuminate\Validation\Rule::in(LandingLead::claves())]]);
 
         $lead->update(['estado' => $datos['estado']]);
 
