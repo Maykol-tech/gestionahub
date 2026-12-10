@@ -1,8 +1,9 @@
 @php
     // Solo apariencia (Configuración general > Portada y Login y Apariencia). El formulario y la seguridad no cambian.
     $sistema = \App\Support\Plataforma::nombre();
+    $marca = \App\Support\Plataforma::nombreMostrado();
     $portada = \App\Support\Plataforma::get('login');
-    $logoLogin = \App\Support\Plataforma::imagen('apariencia.logo');
+    $logoLogin = \App\Support\Plataforma::primeraImagen('login.logo', 'apariencia.logo');
     $fondoLogin = \App\Support\Plataforma::imagen('login.imagen');
     $faviconLogin = \App\Support\Plataforma::imagen('apariencia.favicon');
 @endphp
@@ -80,6 +81,7 @@
         .alert{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:9px;font-size:13px;margin-bottom:18px;}
         .alert-err{background:var(--redl);color:#991B1B;}
         .alert-ok{background:var(--greenl);color:#166534;}
+        .alert-info{background:#EEF3FF;color:#1E3A8A;border:1px solid #C7D9F8;}
         .nueva-cuenta{margin-top:16px;font-size:14px;color:var(--fg2);text-align:center;}
         .nueva-cuenta a{color:var(--blue);font-weight:700;text-decoration:none;}
         .legal{margin-top:26px;font-size:12px;color:var(--fg3);text-align:center;}
@@ -93,7 +95,7 @@
 <div class="wrap">
     <section class="brand{{ $fondoLogin ? ' con-img' : '' }}" @if ($fondoLogin) style="background-image:url('{{ $fondoLogin }}')" @endif>
         @if ($fondoLogin)<span class="velo" aria-hidden="true"></span>@endif
-        <div class="logo"><span class="logo-ico">@if ($logoLogin)<img src="{{ $logoLogin }}" alt="">@else{{ mb_strtoupper(mb_substr($sistema, 0, 1)) }}@endif</span> {{ $sistema }}</div>
+        <div class="logo"><span class="logo-ico">@if ($logoLogin)<img src="{{ $logoLogin }}" alt="">@else{{ mb_strtoupper(mb_substr($marca, 0, 1)) }}@endif</span> {{ $marca }}</div>
         <div class="pitch">
             <h1>{{ $portada['titulo'] }} @if ($portada['resaltado'])<span>{{ $portada['resaltado'] }}</span>@endif</h1>
             @if ($portada['texto'])<p>{{ $portada['texto'] }}</p>@endif
@@ -104,13 +106,14 @@
                 <div class="feat"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg></i> Reportes y caja del día</div>
             </div>
         </div>
-        <div class="brand-foot">© {{ date('Y') }} {{ $sistema }}@if ($portada['pie']) · {{ $portada['pie'] }}@endif</div>
+        <div class="brand-foot">© {{ date('Y') }} {{ $marca }}@if ($portada['pie']) · {{ $portada['pie'] }}@endif</div>
     </section>
 
     <section class="side">
         <div class="card">
-            <h2>Ingresa a tu panel</h2>
-            <p class="sub">Administra tu negocio desde cualquier lugar.</p>
+            <h2>{{ $portada['form_titulo'] ?: 'Ingresa a tu panel' }}</h2>
+            @if ($portada['form_subtitulo'])<p class="sub">{{ $portada['form_subtitulo'] }}</p>@endif
+            @if ($portada['mensaje'])<div class="alert alert-info" role="note">{{ $portada['mensaje'] }}</div>@endif
 
             @if (session('estado'))
                 <div class="alert alert-ok">{{ session('estado') }}</div>

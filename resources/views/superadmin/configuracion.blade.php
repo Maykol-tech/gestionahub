@@ -1,14 +1,18 @@
 @extends('layouts.app')
 
 @section('titulo', 'Configuración general')
-@section('subtitulo', 'Datos de la plataforma, logo, portada del login, respaldos y mantenimiento')
+@section('subtitulo', 'Datos del negocio, login, apariencia, respaldos y mantenimiento')
 
 @php
     $p = $c['plataforma'];
     $l = $c['login'];
+    $a = $c['apariencia'];
     $logo = \App\Support\Plataforma::imagen('apariencia.logo');
     $favicon = \App\Support\Plataforma::imagen('apariencia.favicon');
     $imgLogin = \App\Support\Plataforma::imagen('login.imagen');
+    $logoNegocio = \App\Support\Plataforma::imagen('plataforma.logo');
+    $logoLogin = \App\Support\Plataforma::imagen('login.logo');
+    $tipos = 'image/png,image/jpeg,image/webp';
     $peso = function (int $b) { return $b >= 1048576 ? number_format($b / 1048576, 1) . ' MB' : max(1, round($b / 1024)) . ' KB'; };
 @endphp
 
@@ -30,6 +34,18 @@
         .cf-img-prev.ancha { width:220px; height:124px; }
         .cf-img-prev.ancha img { width:100%; height:100%; object-fit:cover; }
         .cf-img-acc { display:flex; gap:8px; flex-wrap:wrap; }
+        .cf-img-tit { font-size:13px; font-weight:700; color:var(--fg); margin-bottom:6px; }
+        .cf-imgs { display:grid; gap:10px; }
+        .cf-sec { margin-top:20px; }
+        .cf-login .aviso { margin-top:10px; font-size:11px; background:rgba(255,255,255,.14); border-radius:8px; padding:7px 9px; color:#fff; }
+        .cf-form { border:1px solid var(--border); border-radius:14px; padding:16px; margin-top:10px; background:#fff; }
+        .cf-form b { display:block; font-size:16px; color:var(--fg); letter-spacing:-.3px; }
+        .cf-form span { display:block; font-size:12px; color:var(--fg2); margin-top:2px; }
+        .cf-form .av { margin-top:10px; font-size:12px; color:#1E40AF; background:var(--acl); border-radius:8px; padding:8px 10px; }
+        .cf-menu { display:flex; align-items:center; gap:10px; background:var(--nav-bg, #2B6EF6); color:#fff; border-radius:12px; padding:12px 14px; max-width:320px; }
+        .cf-menu img { max-height:28px; max-width:120px; background:#fff; border-radius:6px; padding:3px; }
+        .cf-menu b { font-size:15px; }
+        .cf-menu small { display:block; font-size:11px; opacity:.75; font-weight:500; }
         .cf-login { border-radius:14px; overflow:hidden; color:#fff; padding:22px; position:relative; background:linear-gradient(150deg,#2B6EF6 0%,#1E56D6 55%,#173F9E 100%); min-height:220px; display:flex; flex-direction:column; }
         .cf-login.con-img { background-size:cover; background-position:center; }
         .cf-login.con-img::before { content:''; position:absolute; inset:0; background:linear-gradient(150deg, rgba(43,110,246,.88), rgba(23,63,158,.9)); }
@@ -72,35 +88,45 @@
         <nav class="cf-tabs">
             @foreach ($pestanas as $k => $v)
                 <a href="{{ route('superadmin.configuracion', ['tab' => $k]) }}" class="{{ $tab === $k ? 'on' : '' }}">
-                    <x-icon :name="['plataforma' => 'briefcase', 'portada' => 'lock', 'apariencia' => 'image', 'respaldos' => 'shield'][$k]" size="15" /> {{ $v }}
+                    <x-icon :name="['negocio' => 'briefcase', 'portada' => 'lock', 'apariencia' => 'image', 'respaldos' => 'shield'][$k]" size="15" /> {{ $v }}
                 </a>
             @endforeach
         </nav>
 
-        {{-- ======= PLATAFORMA ======= --}}
-        @if ($tab === 'plataforma')
-        <form method="POST" action="{{ route('superadmin.configuracion.plataforma') }}" class="cf-body">
+        {{-- ======= NEGOCIO ======= --}}
+        @if ($tab === 'negocio')
+        <form method="POST" action="{{ route('superadmin.configuracion.plataforma') }}" enctype="multipart/form-data" class="cf-body">
             @csrf
-            <div class="sec-ttl">Datos de la plataforma</div>
+            <div class="sec-ttl">Datos del negocio</div>
             <div class="cf-grid">
-                <div><label class="lbl" for="nombre_sistema">Nombre del sistema</label><input class="inp" id="nombre_sistema" name="nombre_sistema" maxlength="60" required value="{{ old('nombre_sistema', $p['nombre_sistema']) }}"><div class="cf-ayuda">Se ve en el menú, en las pestañas del navegador y en el login.</div></div>
-                <div><label class="lbl" for="nombre">Empresa o razón social</label><input class="inp" id="nombre" name="nombre" maxlength="150" required value="{{ old('nombre', $p['nombre']) }}"></div>
-                <div><label class="lbl" for="sigla">Sigla</label><input class="inp" id="sigla" name="sigla" maxlength="12" value="{{ old('sigla', $p['sigla']) }}"></div>
+                <div><label class="lbl" for="nombre_sistema">Nombre del sistema</label><input class="inp" id="nombre_sistema" name="nombre_sistema" maxlength="60" required value="{{ old('nombre_sistema', $p['nombre_sistema']) }}"><div class="cf-ayuda">Se ve en las pestañas del navegador, el login y los documentos PDF.</div></div>
+                <div><label class="lbl" for="nombre">Nombre del negocio o razón social</label><input class="inp" id="nombre" name="nombre" maxlength="150" required value="{{ old('nombre', $p['nombre']) }}"></div>
                 <div><label class="lbl" for="ruc">RUC</label><input class="inp" id="ruc" name="ruc" inputmode="numeric" maxlength="11" value="{{ old('ruc', $p['ruc']) }}"></div>
+                <div><label class="lbl" for="sigla">Sigla</label><input class="inp" id="sigla" name="sigla" maxlength="12" value="{{ old('sigla', $p['sigla']) }}"></div>
                 <div><label class="lbl" for="telefono">Teléfono</label><input class="inp" id="telefono" name="telefono" maxlength="30" value="{{ old('telefono', $p['telefono']) }}"></div>
                 <div><label class="lbl" for="correo">Correo de contacto</label><input class="inp" type="email" id="correo" name="correo" maxlength="150" value="{{ old('correo', $p['correo']) }}"></div>
                 <div class="full"><label class="lbl" for="direccion">Dirección</label><input class="inp" id="direccion" name="direccion" maxlength="255" value="{{ old('direccion', $p['direccion']) }}"></div>
             </div>
 
-            <div class="sec-ttl" style="margin-top:18px;">Pies de página</div>
+            <div class="sec-ttl cf-sec">Logo del negocio</div>
+            @include('superadmin.configuracion._imagen', ['campo' => 'logo', 'titulo' => 'Logo para documentos', 'url' => $logoNegocio, 'accept' => $tipos, 'maxKb' => 1024,
+                'ayuda' => 'PNG, JPG o WebP · hasta 1 MB. Se usa en la portada del manual en PDF. Si no subes uno, se usa el logo de Apariencia.', 'vacio' => 'Sin logo'])
+
+            <div class="sec-ttl cf-sec">Pies de página</div>
             <div class="cf-grid">
-                <div><label class="lbl" for="pie_texto">Pie de página (desarrollador)</label><input class="inp" id="pie_texto" name="pie_texto" maxlength="120" value="{{ old('pie_texto', $p['pie_texto']) }}"></div>
-                <div><label class="lbl" for="pie_url">URL del desarrollador</label><input class="inp" type="url" id="pie_url" name="pie_url" maxlength="255" placeholder="https://" value="{{ old('pie_url', $p['pie_url']) }}"></div>
+                <div class="full"><label class="lbl" for="pie">Pie de página del panel</label><input class="inp" id="pie" name="pie" maxlength="160" placeholder="Ej. Soporte: soporte@tunegocio.pe" value="{{ old('pie', $p['pie']) }}"><div class="cf-ayuda">Se ve al final de cada página del panel, junto al año y el nombre del negocio.</div></div>
                 <div class="full"><label class="lbl" for="pie_pdf">Pie de página de los documentos PDF</label><input class="inp" id="pie_pdf" name="pie_pdf" maxlength="200" value="{{ old('pie_pdf', $p['pie_pdf']) }}"><div class="cf-ayuda">Aparece al pie de cada página del manual de uso en PDF.</div></div>
             </div>
 
-            <div class="sec-ttl" style="margin-top:18px;">Política de privacidad (Ley 29733)</div>
-            <textarea class="inp" id="privacidad" name="privacidad" rows="9" maxlength="20000" placeholder="Texto de la política de protección de datos personales">{{ old('privacidad', $p['privacidad']) }}</textarea>
+            <div class="sec-ttl cf-sec">Desarrollador</div>
+            <div class="cf-grid">
+                <div><label class="lbl" for="pie_texto">Nombre del desarrollador</label><input class="inp" id="pie_texto" name="pie_texto" maxlength="120" value="{{ old('pie_texto', $p['pie_texto']) }}"></div>
+                <div><label class="lbl" for="pie_url">URL del desarrollador</label><input class="inp" type="url" id="pie_url" name="pie_url" maxlength="255" placeholder="https://" value="{{ old('pie_url', $p['pie_url']) }}"></div>
+                <div class="full cf-ayuda" style="margin-top:0;">Se muestra como «Desarrollado por …» en el pie del panel; con URL, el nombre es un enlace.</div>
+            </div>
+
+            <div class="sec-ttl cf-sec">Política de privacidad (Ley 29733)</div>
+            <textarea class="inp" id="privacidad" name="privacidad" rows="7" maxlength="20000" placeholder="Texto de la política de protección de datos personales">{{ old('privacidad', $p['privacidad']) }}</textarea>
             <div class="cf-ayuda">Se publica en <a href="{{ route('privacidad') }}" target="_blank" rel="noopener">{{ url('/privacidad') }}</a>. Deja el campo vacío si usas una página externa.</div>
 
             <div class="cf-pie"><button class="btn btn-p" type="submit">Guardar cambios</button></div>
@@ -110,45 +136,50 @@
         {{-- ======= PORTADA Y LOGIN ======= --}}
         @if ($tab === 'portada')
         <form method="POST" action="{{ route('superadmin.configuracion.portada') }}" enctype="multipart/form-data" class="cf-body"
-              x-data="{ titulo: @js(old('titulo', $l['titulo'])), resaltado: @js(old('resaltado', $l['resaltado'])), texto: @js(old('texto', $l['texto'])), pie: @js(old('pie', $l['pie'])), img: @js($imgLogin), quitar: false }">
+              x-data="{ titulo: @js(old('titulo', $l['titulo'])), resaltado: @js(old('resaltado', $l['resaltado'])), texto: @js(old('texto', $l['texto'])), pie: @js(old('pie', $l['pie'])),
+                        fTitulo: @js(old('form_titulo', $l['form_titulo'])), fSub: @js(old('form_subtitulo', $l['form_subtitulo'])), mensaje: @js(old('mensaje', $l['mensaje'])),
+                        img: @js($imgLogin), logoL: @js($logoLogin ?: $logo) }"
+              @imagen-cambiada="if ($event.detail.campo === 'imagen') img = $event.detail.url; if ($event.detail.campo === 'logo') logoL = $event.detail.url || @js($logo)">
             @csrf
-            <input type="hidden" name="quitar_imagen" :value="quitar ? 1 : 0">
             <div class="cf-dos">
                 <div>
-                    <div class="sec-ttl">Textos del login</div>
+                    <div class="sec-ttl">Panel de bienvenida</div>
                     <div class="cf-grid">
                         <div><label class="lbl" for="titulo">Título</label><input class="inp" id="titulo" name="titulo" maxlength="80" required x-model="titulo"></div>
                         <div><label class="lbl" for="resaltado">Parte resaltada del título</label><input class="inp" id="resaltado" name="resaltado" maxlength="80" x-model="resaltado"></div>
-                        <div class="full"><label class="lbl" for="texto">Texto de presentación</label><textarea class="inp" id="texto" name="texto" rows="3" maxlength="300" x-model="texto"></textarea></div>
+                        <div class="full"><label class="lbl" for="texto">Subtítulo</label><textarea class="inp" id="texto" name="texto" rows="3" maxlength="300" x-model="texto"></textarea></div>
                         <div class="full"><label class="lbl" for="pie">Pie</label><input class="inp" id="pie" name="pie" maxlength="120" x-model="pie"></div>
                     </div>
 
-                    <div class="sec-ttl" style="margin-top:18px;">Imagen de fondo</div>
-                    <div class="cf-img">
-                        <div class="cf-img-prev ancha">
-                            <template x-if="img && ! quitar"><img :src="img" alt="Imagen del login"></template>
-                            <span x-show="! img || quitar">Sin imagen<br>(fondo azul)</span>
-                        </div>
-                        <div>
-                            <div class="cf-img-acc">
-                                <button class="btn btn-g btn-sm" type="button" @click="$refs.imagen.click()">Cambiar imagen</button>
-                                <button class="btn btn-g btn-sm" type="button" x-show="img && ! quitar" @click="quitar = true; $refs.imagen.value = ''">Quitar</button>
-                            </div>
-                            <div class="cf-ayuda">JPG, PNG o WebP · hasta 2 MB. Se muestra con un velo azul para que el texto se lea.</div>
-                        </div>
-                        <input type="file" name="imagen" x-ref="imagen" accept="image/jpeg,image/png,image/webp" hidden
-                               @change="const f = $event.target.files[0]; if (f) { if (f.size > 2097152) { alert('La imagen pesa más de 2 MB.'); $event.target.value = ''; return; } img = URL.createObjectURL(f); quitar = false; }">
+                    <div class="sec-ttl cf-sec">Formulario de ingreso</div>
+                    <div class="cf-grid">
+                        <div><label class="lbl" for="form_titulo">Título del formulario</label><input class="inp" id="form_titulo" name="form_titulo" maxlength="60" required x-model="fTitulo"></div>
+                        <div><label class="lbl" for="form_subtitulo">Subtítulo del formulario</label><input class="inp" id="form_subtitulo" name="form_subtitulo" maxlength="140" x-model="fSub"></div>
+                        <div class="full"><label class="lbl" for="mensaje">Mensaje</label><textarea class="inp" id="mensaje" name="mensaje" rows="2" maxlength="240" x-model="mensaje" placeholder="Ej. El sábado 14 de diciembre el sistema estará en mantenimiento de 22:00 a 23:00."></textarea><div class="cf-ayuda">Aviso opcional que se muestra encima del formulario. Déjalo vacío para no mostrar nada.</div></div>
                     </div>
-                    <div class="cf-ayuda" style="margin-top:10px;">El formulario de ingreso, la seguridad y los mensajes de error del login no cambian.</div>
+
+                    <div class="sec-ttl cf-sec">Imágenes</div>
+                    <div class="cf-imgs">
+                        @include('superadmin.configuracion._imagen', ['campo' => 'logo', 'titulo' => 'Logo del login', 'url' => $logoLogin, 'accept' => $tipos, 'maxKb' => 1024,
+                            'ayuda' => 'PNG, JPG o WebP · hasta 1 MB. Si no subes uno, se usa el logo de Apariencia.', 'vacio' => 'Usa el de<br>Apariencia'])
+                        @include('superadmin.configuracion._imagen', ['campo' => 'imagen', 'titulo' => 'Imagen de fondo', 'url' => $imgLogin, 'accept' => $tipos, 'maxKb' => 2048, 'clase' => 'ancha',
+                            'ayuda' => 'JPG, PNG o WebP · hasta 2 MB. Se muestra con un velo azul para que el texto se lea.', 'vacio' => 'Sin imagen<br>(fondo azul)'])
+                    </div>
+                    <div class="cf-ayuda" style="margin-top:10px;">El formulario de ingreso, la seguridad, los intentos fallidos y los mensajes de error del login no cambian.</div>
                 </div>
 
                 <div>
                     <div class="sec-ttl">Vista previa</div>
-                    <div class="cf-login" :class="{ 'con-img': img && ! quitar }" :style="img && ! quitar ? 'background-image:url(' + img + ')' : ''">
-                        <div class="lg"><i>@if ($logo)<img src="{{ $logo }}" alt="">@else G @endif</i> {{ \App\Support\Plataforma::nombre() }}</div>
+                    <div class="cf-login" :class="{ 'con-img': img }" :style="img ? 'background-image:url(' + img + ')' : ''">
+                        <div class="lg"><i><template x-if="logoL"><img :src="logoL" alt=""></template><template x-if="! logoL"><span>{{ mb_strtoupper(mb_substr(\App\Support\Plataforma::nombreMostrado(), 0, 1)) }}</span></template></i> {{ \App\Support\Plataforma::nombreMostrado() }}</div>
                         <div class="t"><span x-text="titulo"></span> <span class="r" x-text="resaltado"></span></div>
                         <p x-text="texto"></p>
-                        <small>© {{ date('Y') }} {{ \App\Support\Plataforma::nombre() }}<template x-if="pie"><span> · <span x-text="pie"></span></span></template></small>
+                        <small>© {{ date('Y') }} {{ \App\Support\Plataforma::nombreMostrado() }}<template x-if="pie"><span> · <span x-text="pie"></span></span></template></small>
+                    </div>
+                    <div class="cf-form">
+                        <b x-text="fTitulo"></b>
+                        <span x-text="fSub"></span>
+                        <div class="av" x-show="mensaje" x-text="mensaje"></div>
                     </div>
                     <a href="{{ route('login') }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;font-size:13px;font-weight:600;">Abrir el login en otra pestaña</a>
                 </div>
@@ -160,48 +191,35 @@
         {{-- ======= APARIENCIA ======= --}}
         @if ($tab === 'apariencia')
         <form method="POST" action="{{ route('superadmin.configuracion.apariencia') }}" enctype="multipart/form-data" class="cf-body"
-              x-data="{ logo: @js($logo), favicon: @js($favicon), qLogo: false, qFav: false }">
+              x-data="{ nombre: @js(old('nombre_mostrado', $a['nombre_mostrado'])), logoA: @js($logo) }"
+              @imagen-cambiada="if ($event.detail.campo === 'logo') logoA = $event.detail.url">
             @csrf
-            <input type="hidden" name="quitar_logo" :value="qLogo ? 1 : 0">
-            <input type="hidden" name="quitar_favicon" :value="qFav ? 1 : 0">
+            <div class="cf-dos">
+                <div>
+                    <div class="sec-ttl">Nombre mostrado</div>
+                    <label class="lbl" for="nombre_mostrado">Nombre en el menú lateral y en el login</label>
+                    <input class="inp" id="nombre_mostrado" name="nombre_mostrado" maxlength="40" x-model="nombre" placeholder="{{ $p['nombre_sistema'] }}">
+                    <div class="cf-ayuda">Un nombre corto para la marca. Déjalo vacío para usar el nombre del sistema ({{ $p['nombre_sistema'] }}).</div>
 
-            <div class="sec-ttl">Logo</div>
-            <div class="cf-img">
-                <div class="cf-img-prev">
-                    <template x-if="logo && ! qLogo"><img :src="logo" alt="Logo"></template>
-                    <span x-show="! logo || qLogo">Sin logo</span>
+                    <div class="sec-ttl cf-sec">Imágenes</div>
+                    <div class="cf-imgs">
+                        @include('superadmin.configuracion._imagen', ['campo' => 'logo', 'titulo' => 'Logo', 'url' => $logo, 'accept' => $tipos, 'maxKb' => 1024,
+                            'ayuda' => 'PNG, JPG o WebP · hasta 1 MB. Se usa en el menú lateral, y en el login y el PDF si no tienen uno propio.', 'vacio' => 'Sin logo'])
+                        @include('superadmin.configuracion._imagen', ['campo' => 'favicon', 'titulo' => 'Favicon (icono de la pestaña)', 'url' => $favicon, 'clase' => 'ico', 'maxKb' => 256,
+                            'accept' => 'image/png,image/x-icon,image/vnd.microsoft.icon,image/webp', 'ayuda' => 'PNG, ICO o WebP cuadrado (ideal 64×64) · hasta 256 KB.', 'vacio' => '—'])
+                    </div>
                 </div>
                 <div>
-                    <div class="cf-img-acc">
-                        <button class="btn btn-g btn-sm" type="button" @click="$refs.logo.click()">Cambiar logo</button>
-                        <button class="btn btn-g btn-sm" type="button" x-show="logo && ! qLogo" @click="qLogo = true; $refs.logo.value = ''">Quitar</button>
+                    <div class="sec-ttl">Vista previa del menú</div>
+                    <div class="cf-menu">
+                        <template x-if="logoA"><img :src="logoA" alt=""></template>
+                        <div><b x-text="nombre || @js($p['nombre_sistema'])"></b><small>Panel de control</small></div>
                     </div>
-                    <div class="cf-ayuda">PNG, JPG o WebP · hasta 1 MB. Se usa en el menú lateral y en el login.</div>
-                </div>
-                <input type="file" name="logo" x-ref="logo" accept="image/png,image/jpeg,image/webp" hidden
-                       @change="const f = $event.target.files[0]; if (f) { if (f.size > 1048576) { alert('El logo pesa más de 1 MB.'); $event.target.value = ''; return; } logo = URL.createObjectURL(f); qLogo = false; }">
-            </div>
-
-            <div class="sec-ttl" style="margin-top:18px;">Favicon (icono de la pestaña)</div>
-            <div class="cf-img">
-                <div class="cf-img-prev ico">
-                    <template x-if="favicon && ! qFav"><img :src="favicon" alt="Favicon"></template>
-                    <span x-show="! favicon || qFav">—</span>
-                </div>
-                <div>
-                    <div class="cf-img-acc">
-                        <button class="btn btn-g btn-sm" type="button" @click="$refs.favicon.click()">Cambiar favicon</button>
-                        <button class="btn btn-g btn-sm" type="button" x-show="favicon && ! qFav" @click="qFav = true; $refs.favicon.value = ''">Quitar</button>
+                    <div class="nota" style="margin-top:16px;">
+                        <x-icon name="alert" size="16" />
+                        <div>Los colores (azul y naranja de la marca) y la tipografía Inter son parte del sistema de diseño y no se cambian desde aquí. No hay modo oscuro.</div>
                     </div>
-                    <div class="cf-ayuda">PNG, ICO o WebP cuadrado (ideal 64×64) · hasta 256 KB.</div>
                 </div>
-                <input type="file" name="favicon" x-ref="favicon" accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/webp" hidden
-                       @change="const f = $event.target.files[0]; if (f) { if (f.size > 262144) { alert('El favicon pesa más de 256 KB.'); $event.target.value = ''; return; } favicon = URL.createObjectURL(f); qFav = false; }">
-            </div>
-
-            <div class="nota" style="margin-top:18px;">
-                <x-icon name="alert" size="16" />
-                <div>Los colores y la tipografía (Inter) son parte del sistema de diseño de GestionaHub y no se cambian desde aquí.</div>
             </div>
 
             <div class="cf-pie"><button class="btn btn-p" type="submit">Guardar cambios</button></div>

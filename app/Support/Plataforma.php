@@ -25,6 +25,11 @@ class Plataforma
             'telefono' => '',
             'correo' => '',
             'direccion' => '',
+            // Logo del negocio para documentos (manual PDF); si falta se usa el de Apariencia
+            'logo' => '',
+            // Pie de página del panel (texto libre, junto al crédito del desarrollador)
+            'pie' => '',
+            // Desarrollador: pie_texto es su nombre y pie_url su web (claves de la primera versión, se conservan)
             'pie_texto' => 'Intelecta Lab',
             'pie_url' => '',
             'pie_pdf' => 'GestionaHub · Sistema de gestión para negocios',
@@ -33,6 +38,8 @@ class Plataforma
         'apariencia' => [
             'logo' => '',
             'favicon' => '',
+            // Nombre corto en el menú lateral y la marca del login; si falta, el nombre del sistema
+            'nombre_mostrado' => '',
         ],
         'login' => [
             'titulo' => 'Todo tu negocio,',
@@ -40,6 +47,12 @@ class Plataforma
             'texto' => 'Pedidos, productos, clientes, caja y delivery conectados en tiempo real. Diseñado para negocios peruanos que quieren crecer con orden.',
             'imagen' => '',
             'pie' => 'Intelecta Lab',
+            // Logo propio del login; si falta se usa el de Apariencia
+            'logo' => '',
+            // Lado del formulario: encabezado y un aviso opcional (no tocan el formulario ni la seguridad)
+            'form_titulo' => 'Ingresa a tu panel',
+            'form_subtitulo' => 'Administra tu negocio desde cualquier lugar.',
+            'mensaje' => '',
         ],
     ];
 
@@ -89,6 +102,24 @@ class Plataforma
     public static function nombre(): string
     {
         return (string) (self::get('plataforma.nombre_sistema') ?: 'GestionaHub');
+    }
+
+    /** Nombre que se ve en el menú lateral y en la marca del login (Apariencia); si no hay, el del sistema. */
+    public static function nombreMostrado(): string
+    {
+        return trim((string) self::get('apariencia.nombre_mostrado')) ?: self::nombre();
+    }
+
+    /** Primera imagen configurada entre varias claves (p. ej. logo del login y, si falta, el de Apariencia). */
+    public static function primeraImagen(string ...$claves): ?string
+    {
+        foreach ($claves as $clave) {
+            if ($url = self::imagen($clave)) {
+                return $url;
+            }
+        }
+
+        return null;
     }
 
     /** URL pública de una imagen guardada (logo, favicon, imagen del login) o null. */

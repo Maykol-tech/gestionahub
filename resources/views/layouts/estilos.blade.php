@@ -62,6 +62,9 @@ a{color:inherit;text-decoration:none;}
 .tba{margin-left:auto;display:flex;gap:8px;align-items:center;}
 .icon-btn.menu-btn{display:none;}
 .content{flex:1;overflow-y:auto;padding:20px;background:#fff;animation:pageIn .35s var(--ease);}
+.pie-panel{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:28px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--fg3);}
+.pie-panel a{color:var(--fg2);font-weight:600;text-decoration:none;}
+.pie-panel a:hover{color:var(--accent);}
 @keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 /* CAMPANITA */
 .icon-btn{position:relative;width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--fg2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s,transform .15s;}

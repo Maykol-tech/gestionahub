@@ -182,7 +182,7 @@
     <nav class="nav" :class="{ 'open': navOpen }">
         <div class="nav-logo">
             @php $logoSistema = \App\Support\Plataforma::imagen('apariencia.logo'); @endphp
-            <a href="{{ route('admin.dashboard') }}" class="nav-brand">@if ($logoSistema)<img src="{{ $logoSistema }}" alt="" style="max-height:32px;max-width:150px;display:block;margin-bottom:4px;background:#fff;border-radius:6px;padding:3px;">@endif{{ $sistema }} <small>Panel de control</small></a>
+            <a href="{{ route('admin.dashboard') }}" class="nav-brand">@if ($logoSistema)<img src="{{ $logoSistema }}" alt="" style="max-height:32px;max-width:150px;display:block;margin-bottom:4px;background:#fff;border-radius:6px;padding:3px;">@endif{{ \App\Support\Plataforma::nombreMostrado() }} <small>Panel de control</small></a>
         </div>
 
         @if (auth()->user()?->hasRole('superadmin'))
@@ -338,6 +338,13 @@
                 <script>document.querySelector('.subnav a.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });</script>
             @endif
             @yield('contenido')
+
+            {{-- Pie del panel (Configuración general > Negocio) --}}
+            @php($pp = \App\Support\Plataforma::get('plataforma'))
+            <footer class="pie-panel">
+                <span>© {{ date('Y') }} {{ $pp['nombre'] ?: $sistema }}@if ($pp['pie']) · {{ $pp['pie'] }}@endif</span>
+                @if ($pp['pie_texto'])<span>Desarrollado por @if ($pp['pie_url'])<a href="{{ $pp['pie_url'] }}" target="_blank" rel="noopener">{{ $pp['pie_texto'] }}</a>@else{{ $pp['pie_texto'] }}@endif</span>@endif
+            </footer>
         </main>
 
         {{-- Estilos y scripts de cada pagina: viajan con el contenido al navegar --}}
