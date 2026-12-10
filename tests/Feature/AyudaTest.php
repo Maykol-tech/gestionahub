@@ -47,6 +47,21 @@ class AyudaTest extends TestCase
         $this->actingAs($cajero)->get('/admin/ayuda/manual')->assertOk();
     }
 
+    public function test_el_manual_usa_inter_y_el_logo_subido_si_existe(): void
+    {
+        $cajero = User::where('email', 'cajero@gestionahub.pe')->firstOrFail();
+        $pdf = $this->actingAs($cajero)->get('/admin/ayuda/manual')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#/BaseFont /[A-Z]{6}\+Inter#', $pdf);
+        $this->assertDoesNotMatchRegularExpression('#/Subtype /Image#', $pdf);
+
+        // Con un logo cargado en Configuración general, la portada lo usa como imagen
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->putFileAs('apariencia', \Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 120), 'logo.png');
+        \App\Support\Plataforma::guardar(['apariencia.logo' => 'apariencia/logo.png']);
+        $pdf = $this->actingAs($cajero)->get('/admin/ayuda/manual')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#/Subtype /Image#', $pdf);
+    }
+
     public function test_sin_sesion_no_entra(): void
     {
         $this->get('/admin/ayuda')->assertRedirect();
