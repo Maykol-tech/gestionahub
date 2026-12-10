@@ -51,21 +51,16 @@ class LandingSuscripcionTest extends TestCase
         Cms::reemplazar('faqs', [['pregunta' => '¿Tiene app?', 'respuesta' => 'Sí, desde el navegador.']]);
         Cms::reemplazar('logos', [['nombre' => 'Bodega Sarita']]);
         Cms::guardarSecciones(['como' => ['visible' => false], 'funciones' => ['visible' => true, 'titulo' => 'Todo en uno']]);
-        \App\Models\LandingContenido::guardar('blog', ['url' => 'https://blog.test', 'titulo' => 'Consejos', 'cantidad' => 3]);
-        Http::fake(['blog.test/*' => Http::response([
-            ['title' => ['rendered' => 'Cómo vender más'], 'excerpt' => ['rendered' => '<p>Tips</p>'], 'link' => 'https://blog.test/a', 'date' => '2026-11-01T10:00:00'],
-        ])]);
+        \App\Models\LandingContenido::guardar('blog', ['titulo' => 'Consejos', 'cantidad' => 3]);
+        \App\Models\BlogArticulo::create(['titulo' => 'Cómo vender más', 'slug' => 'como-vender-mas', 'resumen' => 'Tips', 'contenido_html' => '<p>Tips</p>', 'estado' => 'publicado', 'publicado_en' => now()->subDay()]);
 
         $html = $this->get('/landing')->assertOk()->getContent();
         $this->assertStringContainsString('¿Tiene app?', $html);
         $this->assertStringContainsString('Bodega Sarita', $html);
         $this->assertStringContainsString('Cómo vender más', $html);
         $this->assertStringNotContainsString('id="como"', $html);
+        $this->assertStringContainsString('/blog/como-vender-mas', $html);
         $this->assertStringNotContainsString('Leads hoy', $html);
-
-        // El blog queda en caché 1 hora: no vuelve a llamar a WordPress
-        $this->get('/landing')->assertOk();
-        Http::assertSentCount(1);
 
         $super = $this->usuario('superadmin');
         $this->actingAs($super)->get('/landing')->assertSee('Leads hoy');

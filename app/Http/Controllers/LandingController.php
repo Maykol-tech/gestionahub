@@ -6,7 +6,6 @@ use App\Models\BlogArticulo;
 use App\Models\LandingContenido;
 use App\Models\LandingLead;
 use App\Models\LibroReclamacion;
-use App\Support\BlogWordpress;
 use App\Http\Middleware\CapturarUtm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,8 +84,8 @@ class LandingController extends Controller
     }
 
     /**
-     * Entradas del blog: si el superadmin configuró un blog WordPress y responde, sus artículos;
-     * si no, los del editor del superadmin (tabla blog_articulos); si tampoco hay, los ejemplos.
+     * Entradas del blog: los artículos publicados del módulo Blog (tabla blog_articulos);
+     * si todavía no hay ninguno, los de ejemplo. Muestra tantas como diga la configuración de la sección.
      */
     private function entradasBlog(array $contenido): array
     {
@@ -94,16 +93,12 @@ class LandingController extends Controller
             return [];
         }
 
-        if (trim((string) ($contenido['blog']['url'] ?? '')) !== '') {
-            $entradas = BlogWordpress::entradas($contenido['blog']['url'], (int) ($contenido['blog']['cantidad'] ?? 3));
-            if ($entradas) {
-                return $entradas;
-            }
-        }
+        $cantidad = LandingContenido::cantidadBlog($contenido);
+        $propios = BlogArticulo::visibles()->latest('publicado_en')->take($cantidad)->get();
 
-        $propios = BlogArticulo::visibles()->latest('publicado_en')->take(9)->get();
-
-        return $propios->isNotEmpty() ? $propios->map->tarjeta()->all() : LandingContenido::blogEjemplo();
+        return $propios->isNotEmpty()
+            ? $propios->map->tarjeta()->all()
+            : array_slice(LandingContenido::blogEjemplo(), 0, $cantidad);
     }
 
     /** GEST-100: datos rápidos para la barra del superadmin cuando mira su landing. */

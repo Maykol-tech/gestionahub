@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BlogArticulo;
 use App\Models\LandingContenido;
 use App\Models\LandingLead;
 use App\Services\SeoIaService;
-use App\Support\BlogWordpress;
 use App\Support\Cms;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -15,9 +15,14 @@ use Illuminate\Http\Response;
 /** Editor de la landing SaaS y CRM de leads, solo para el superadmin. */
 class LandingEditorController extends Controller
 {
-    public function pagina(): Response
+    /** Pestañas del editor (la que se abre se puede pedir con ?tab=). */
+    public const PESTANAS = ['textos' => 'Textos y portada', 'secciones' => 'Secciones', 'faqs' => 'Preguntas', 'testimonios' => 'Testimonios',
+        'logos' => 'Logos', 'blog' => 'Blog', 'seo' => 'SEO y analítica'];
+
+    public function pagina(Request $request): Response
     {
         $c = LandingContenido::todo();
+        $tab = (string) $request->query('tab');
 
         return response()->view('superadmin.landing_editor', [
             'c' => $c,
@@ -27,11 +32,36 @@ class LandingEditorController extends Controller
                 'testimonios' => Cms::lista('testimonios', soloVisibles: false) ?: array_map(fn ($t) => $t + ['visible' => true, 'estrellas' => 5, 'foto_url' => ''], $c['testimonios']['items'] ?? []),
                 'logos' => Cms::lista('logos', soloVisibles: false),
                 'secciones' => collect(Cms::secciones())->map(fn ($s, $k) => $s + ['clave' => $k])->values(),
-                'blog' => $c['blog'],
             ],
             'leadsNuevos' => LandingLead::where('estado', 'nuevo')->count(),
             'ok' => session('ok'),
+            'pestanas' => self::PESTANAS,
+            'tabInicial' => array_key_exists($tab, self::PESTANAS) ? $tab : 'textos',
+            'blog' => $this->pestanaBlog($request, $c),
         ]);
+    }
+
+    /** Pestaña Blog: configuración de la sección (fila "blog" de landing_contenido) y lista de artículos. */
+    private function pestanaBlog(Request $request, array $c): array
+    {
+        $estado = $request->query('estado');
+        $estado = in_array($estado, array_keys(BlogArticulo::ESTADOS), true) ? $estado : null;
+
+        return [
+            'articulos' => BlogArticulo::query()
+                ->when($estado, fn ($q) => $q->where('estado', $estado))
+                ->orderByRaw('publicado_en IS NULL DESC')
+                ->latest('publicado_en')->latest('id')
+                ->paginate(20)->appends(array_filter(['tab' => 'blog', 'estado' => $estado])),
+            'estado' => $estado,
+            'totales' => BlogArticulo::query()->selectRaw('estado, count(*) as n')->groupBy('estado')->pluck('n', 'estado'),
+            'seccion' => [
+                'titulo' => (string) ($c['blog']['titulo'] ?? ''),
+                'cantidad' => LandingContenido::cantidadBlog($c),
+                // Un título puesto en la pestaña Secciones tiene prioridad en la landing
+                'titulo_secciones' => (string) ($c['secciones']['blog']['titulo'] ?? ''),
+            ],
+        ];
     }
 
     public function guardar(Request $request): RedirectResponse
@@ -124,25 +154,10 @@ class LandingEditorController extends Controller
         return back()->with('ok', $mensaje);
     }
 
-    /** GEST-98: guarda una lista del CMS (preguntas, testimonios, logos), el orden de secciones o el blog. */
+    /** GEST-98: guarda una lista del CMS (preguntas, testimonios, logos) o el orden de secciones. */
     public function guardarCms(Request $request): JsonResponse
     {
-        $tipo = $request->validate(['tipo' => ['required', 'in:faqs,testimonios,logos,secciones,blog']])['tipo'];
-
-        if ($tipo === 'blog') {
-            $d = $request->validate([
-                'url' => ['nullable', 'url', 'max:255'],
-                'titulo' => ['nullable', 'string', 'max:120'],
-                'cantidad' => ['required', 'integer', 'min:1', 'max:6'],
-            ]);
-            BlogWordpress::limpiar(LandingContenido::todo()['blog']['url'] ?? '', (int) (LandingContenido::todo()['blog']['cantidad'] ?? 3));
-            LandingContenido::guardar('blog', ['url' => $d['url'] ?? '', 'titulo' => $d['titulo'] ?: 'Consejos para tu negocio', 'cantidad' => (int) $d['cantidad']]);
-            $entradas = BlogWordpress::entradas($d['url'] ?? '', (int) $d['cantidad']);
-
-            return response()->json(['ok' => true, 'message' => $d['url']
-                ? (count($entradas) ? 'Blog conectado: ' . count($entradas) . ' artículos.' : 'Guardado, pero no pudimos leer artículos de ese blog. Revisa que sea WordPress y que la dirección esté bien.')
-                : 'Blog desactivado.', 'entradas' => $entradas]);
-        }
+        $tipo = $request->validate(['tipo' => ['required', 'in:faqs,testimonios,logos,secciones']])['tipo'];
 
         $reglas = [
             'faqs' => ['items.*.pregunta' => ['required', 'string', 'max:255'], 'items.*.respuesta' => ['required', 'string', 'max:2000']],

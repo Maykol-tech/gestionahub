@@ -29,20 +29,37 @@ class BlogController extends Controller
         'uploaded' => 'No se pudo subir la imagen (puede pesar más de lo permitido).',
     ];
 
-    public function index(Request $request)
+    /** La gestión del blog vive en Editor de la landing > Blog: esta ruta lleva a esa pestaña. */
+    public function index(Request $request): RedirectResponse
     {
-        $estado = $request->query('estado');
-        $articulos = BlogArticulo::query()
-            ->when(in_array($estado, array_keys(BlogArticulo::ESTADOS), true), fn ($q) => $q->where('estado', $estado))
-            ->orderByRaw('publicado_en IS NULL DESC')
-            ->latest('publicado_en')->latest('id')
-            ->paginate(20)->withQueryString();
+        return redirect()->route('superadmin.landing', ['tab' => 'blog'] + array_filter($request->only('estado', 'page')));
+    }
 
-        return view('superadmin.blog.index', [
-            'articulos' => $articulos,
-            'estado' => $estado,
-            'totales' => BlogArticulo::query()->selectRaw('estado, count(*) as n')->groupBy('estado')->pluck('n', 'estado'),
+    /** Vuelve a la pestaña Blog del editor de la landing con un mensaje. */
+    private function volver(string $mensaje): RedirectResponse
+    {
+        return redirect()->route('superadmin.landing', ['tab' => 'blog'])->with('ok', $mensaje);
+    }
+
+    /** Título y cantidad de artículos de la sección de blog de la landing (fila "blog" de landing_contenido). */
+    public function guardarSeccion(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'titulo' => ['nullable', 'string', 'max:120'],
+            'cantidad' => ['required', 'integer', Rule::in(LandingContenido::BLOG_CANTIDADES)],
+        ], [
+            'titulo.max' => 'El título de la sección no puede tener más de 120 caracteres.',
+            'cantidad.required' => 'Elige cuántos artículos mostrar.',
+            'cantidad.integer' => 'Elige cuántos artículos mostrar.',
+            'cantidad.in' => 'Elige 3, 4, 6 o 9 artículos.',
         ]);
+
+        LandingContenido::guardar('blog', [
+            'titulo' => trim((string) ($datos['titulo'] ?? '')) ?: LandingContenido::DEFECTO['blog']['titulo'],
+            'cantidad' => (int) $datos['cantidad'],
+        ]);
+
+        return $this->volver('Configuración de la sección guardada.');
     }
 
     public function crear()
@@ -101,7 +118,7 @@ class BlogController extends Controller
             default => 'Borrador guardado. No se ve en la landing hasta que lo publiques.',
         };
 
-        return redirect()->route('superadmin.blog.editar', $articulo)->with('ok', $mensaje);
+        return $this->volver($mensaje);
     }
 
     /** Vista previa sin guardar: muestra la página del artículo con lo que hay en el formulario. */
@@ -113,14 +130,25 @@ class BlogController extends Controller
             'contenido' => ['nullable', 'string', 'max:200000'],
             'etiqueta' => ['nullable', 'string', 'max:40'],
             'autor' => ['nullable', 'string', 'max:80'],
-        ]);
+            'portada' => ['nullable', ...self::IMAGEN_REGLAS],
+        ], $this->mensajes('portada', 'La portada'));
+
+        // Portada tal como está en el formulario: la recién elegida (sin guardarla en disco), quitada o la guardada
+        $portada = (string) $articulo?->portadaUrl();
+        if ($request->boolean('quitar_portada')) {
+            $portada = '';
+        }
+        if ($request->hasFile('portada')) {
+            $f = $request->file('portada');
+            $portada = 'data:' . $f->getMimeType() . ';base64,' . base64_encode((string) file_get_contents($f->getRealPath()));
+        }
 
         $post = [
             'slug' => $articulo?->slug ?? 'vista-previa',
             'titulo' => ($datos['titulo'] ?? '') ?: 'Artículo sin título',
             'resumen' => (string) ($datos['resumen'] ?? ''),
             'fecha' => BlogArticulo::fechaCorta($articulo?->publicado_en ?? now()),
-            'imagen' => (string) $articulo?->portadaUrl(),
+            'imagen' => $portada,
             'etiqueta' => (string) ($datos['etiqueta'] ?? ''),
             'autor' => (string) ($datos['autor'] ?? ''),
             'html' => $this->limpiar($datos['contenido'] ?? '') ?: '<p>Todavía no escribiste el contenido.</p>',
@@ -152,7 +180,7 @@ class BlogController extends Controller
         }
         $articulo->delete();
 
-        return redirect()->route('superadmin.blog')->with('ok', 'Artículo eliminado.');
+        return $this->volver('Artículo eliminado.');
     }
 
     private function validar(Request $request, BlogArticulo $articulo): array

@@ -189,9 +189,10 @@
             {{-- GEST-90/95/98: herramientas de la plataforma, solo para el superadmin --}}
             <div class="nav-sec">
                 <div class="nav-sec-lbl">Plataforma</div>
-                @foreach ([['Negocios y planes', 'grid', 'superadmin.panel'], ['Leads', 'users', 'superadmin.leads'], ['Pagos de suscripción', 'card', 'superadmin.suscripciones'], ['Editor de la landing', 'pen', 'superadmin.landing'], ['Blog', 'file-text', 'superadmin.blog'], ['Configuración general', 'settings', 'superadmin.configuracion']] as [$texto, $icono, $destino])
+                {{-- El blog se gestiona dentro del Editor de la landing (pestaña Blog), por eso marca ese ítem --}}
+                @foreach ([['Negocios y planes', 'grid', 'superadmin.panel', []], ['Leads', 'users', 'superadmin.leads', []], ['Pagos de suscripción', 'card', 'superadmin.suscripciones', []], ['Editor de la landing', 'pen', 'superadmin.landing', ['superadmin.blog', 'superadmin.blog.*']], ['Configuración general', 'settings', 'superadmin.configuracion', []]] as [$texto, $icono, $destino, $tambien])
                     @continue(! \Illuminate\Support\Facades\Route::has($destino))
-                    <a href="{{ route($destino) }}" class="ni {{ request()->routeIs($destino, $destino . '.*') ? 'on' : '' }}"><x-icon :name="$icono" />{{ $texto }}</a>
+                    <a href="{{ route($destino) }}" class="ni {{ request()->routeIs($destino, $destino . '.*', ...$tambien) ? 'on' : '' }}"><x-icon :name="$icono" />{{ $texto }}</a>
                 @endforeach
                 {{-- Accesos directos a las paginas publicas (se abren en otra pestana) --}}
                 <a href="{{ route('landing') }}" target="_blank" rel="noopener" class="ni"><x-icon name="globe" />Ver landing</a>

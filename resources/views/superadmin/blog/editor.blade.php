@@ -12,7 +12,7 @@
 @section('subtitulo', 'Escribe con formato; el texto se limpia antes de publicarse')
 
 @section('acciones')
-    <a class="btn btn-g" href="{{ route('superadmin.blog') }}"><x-icon name="chev-l" size="15" /> Todos los artículos</a>
+    <a class="btn btn-g" href="{{ route('superadmin.landing', ['tab' => 'blog']) }}"><x-icon name="chev-l" size="15" /> Volver al blog de la landing</a>
 @endsection
 
 @push('styles')
@@ -49,6 +49,19 @@
         .ed-ayuda { font-size:11px; color:var(--fg3); margin-top:4px; }
         .ed-cont { font-size:11px; color:var(--fg3); text-align:right; margin-top:2px; }
         @media (max-width:1100px) { .ed { grid-template-columns:1fr; } .ed-side { position:static; } }
+        /* Vista previa en un panel sobre el editor (no cambia de página) */
+        .vp { position:fixed; inset:0; z-index:80; background:rgba(15,23,42,.55); display:flex; padding:24px; animation:vpIn .15s ease both; }
+        .vp[hidden] { display:none; }
+        .vp-caja { background:#fff; border-radius:16px; width:100%; max-width:1200px; margin:0 auto; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,.3); }
+        .vp-cab { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border); }
+        .vp-cab strong { font-size:14px; color:var(--fg); }
+        .vp-cab span { font-size:12px; color:var(--fg3); flex:1; }
+        .vp-cuerpo { position:relative; flex:1; background:var(--surface); }
+        .vp-cuerpo iframe { width:100%; height:100%; border:0; display:block; background:#fff; }
+        .vp-estado { position:absolute; inset:0; display:grid; place-items:center; font-size:13px; color:var(--fg2); background:#fff; text-align:center; padding:20px; }
+        .vp-estado[hidden] { display:none; }
+        @keyframes vpIn { from { opacity:0; } to { opacity:1; } }
+        @media (max-width:720px) { .vp { padding:0; } .vp-caja { border-radius:0; } }
     </style>
 @endpush
 
@@ -74,7 +87,7 @@
                     <div class="ed-est"><span>Estado</span><span class="est est-{{ $estadoActual }}">{{ \App\Models\BlogArticulo::ESTADOS[$estadoActual] }}</span></div>
                     <div class="ed-acc">
                         <div class="ed-fila">
-                            <button class="btn btn-g" type="submit" formaction="{{ $accionPrevia }}" formtarget="_blank" formnovalidate><x-icon name="eye" size="15" /> Vista previa</button>
+                            <button class="btn btn-g" type="button" id="btn-previa" data-url="{{ $accionPrevia }}"><x-icon name="eye" size="15" /> Vista previa</button>
                             <button class="btn btn-g" type="submit" name="accion" value="borrador" formnovalidate>Guardar borrador</button>
                         </div>
                         <button class="btn btn-g" type="button" @click="programar = ! programar"><x-icon name="calendar" size="15" /> Programar</button>
@@ -123,11 +136,80 @@
             </aside>
         </div>
     </form>
+
+    {{-- Vista previa: se abre sobre el editor, sin guardar ni cambiar de página --}}
+    <div class="vp" id="vista-previa" hidden role="dialog" aria-modal="true" aria-labelledby="vp-titulo">
+        <div class="vp-caja">
+            <div class="vp-cab">
+                <strong id="vp-titulo">Vista previa</strong>
+                <span>Así se verá el artículo en la landing. Todavía no se guardó nada.</span>
+                <button class="btn btn-g btn-sm" type="button" data-cerrar-previa><x-icon name="x" size="14" /> Cerrar</button>
+            </div>
+            <div class="vp-cuerpo">
+                <iframe title="Vista previa del artículo"></iframe>
+                <div class="vp-estado" hidden></div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 <script>
+// Vista previa en un panel sobre el editor: envía lo escrito (sin guardarlo) y muestra la página del artículo en un iframe
+function prepararPrevia(form, sincronizar) {
+    const boton = document.getElementById('btn-previa');
+    const panel = document.getElementById('vista-previa');
+    if (!boton || !panel) return;
+    const marco = panel.querySelector('iframe');
+    const estado = panel.querySelector('.vp-estado');
+    let ultimoFoco = null;
+
+    const mostrarEstado = (texto) => { estado.textContent = texto; estado.hidden = !texto; };
+    const cerrar = () => {
+        panel.hidden = true;
+        marco.srcdoc = '';
+        document.body.style.overflow = '';
+        if (ultimoFoco) ultimoFoco.focus();
+    };
+    // Dentro de la vista previa no se navega: enlaces y formularios quedan inactivos
+    marco.addEventListener('load', () => {
+        const doc = marco.contentDocument;
+        if (!doc) return;
+        doc.addEventListener('click', (e) => { if (e.target.closest('a')) e.preventDefault(); }, true);
+        doc.addEventListener('submit', (e) => e.preventDefault(), true);
+    });
+
+    boton.addEventListener('click', async () => {
+        sincronizar();
+        const datos = new FormData(form);
+        datos.delete('accion');
+        ultimoFoco = document.activeElement;
+        panel.hidden = false;
+        document.body.style.overflow = 'hidden';
+        marco.srcdoc = '';
+        mostrarEstado('Preparando la vista previa…');
+        panel.querySelector('[data-cerrar-previa]').focus();
+        try {
+            const r = await fetch(boton.dataset.url, { method: 'POST', body: datos, headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!r.ok) {
+                const j = await r.json().catch(() => ({}));
+                const errores = j.errors ? Object.values(j.errors).flat() : [];
+                mostrarEstado(errores[0] || j.message || 'No se pudo preparar la vista previa.');
+                return;
+            }
+            marco.srcdoc = await r.text();
+            mostrarEstado('');
+        } catch (e) {
+            mostrarEstado('No se pudo preparar la vista previa. Revisa tu conexión.');
+        }
+    });
+
+    panel.querySelectorAll('[data-cerrar-previa]').forEach((b) => b.addEventListener('click', cerrar));
+    panel.addEventListener('click', (e) => { if (e.target === panel) cerrar(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) cerrar(); });
+}
+
 (() => {
     const contenedor = document.getElementById('editor');
     const form = document.getElementById('form-blog');
@@ -141,6 +223,7 @@
         ta.value = contenedor.innerHTML.trim();
         contenedor.replaceWith(ta);
         form.addEventListener('submit', () => { oculto.value = ta.value; });
+        prepararPrevia(form, () => { oculto.value = ta.value; });
         return;
     }
 
@@ -209,10 +292,12 @@
     });
 
     // HTML semántico (listas <ul>/<ol>); Quill 2.0.3 convierte los espacios en &nbsp;: se devuelven a espacios normales
-    form.addEventListener('submit', () => {
+    const sincronizar = () => {
         const vacio = quill.getText().trim() === '' && !quill.root.querySelector('img');
         oculto.value = vacio ? '' : quill.getSemanticHTML().replace(/&nbsp;/g, ' ').replace(/\u00a0/g, ' ');
-    });
+    };
+    form.addEventListener('submit', sincronizar);
+    prepararPrevia(form, sincronizar);
 
     // Slug sugerido mientras no se haya escrito uno
     const titulo = form.querySelector('[name="titulo"]'), slug = document.getElementById('slug');

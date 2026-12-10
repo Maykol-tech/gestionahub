@@ -59,7 +59,8 @@ class LandingContenido extends Model
         // GEST-101: datos reales de la empresa que se muestran en la landing y el registro
         'empresa' => ['razon_social' => '', 'ruc' => '', 'whatsapp' => '', 'video_url' => '', 'terminos_url' => '', 'privacidad_url' => ''],
         'analitica' => ['gtm_id' => '', 'utm_activo' => true],
-        'blog' => ['url' => '', 'titulo' => 'Consejos para tu negocio', 'cantidad' => 3],
+        // Sección de blog de la landing (se edita en el módulo Blog del superadmin)
+        'blog' => ['titulo' => 'Consejos para tu negocio', 'cantidad' => 9],
         'popup' => ['activo' => false, 'titulo' => '¿Te vas sin probarlo?', 'texto' => 'Déjanos tu correo y te contactamos para una demo.', 'segundos' => 30, 'oferta' => 'POPUP50'],
     ];
 
@@ -88,7 +89,7 @@ class LandingContenido extends Model
         return $todo;
     }
 
-    /** Entradas de blog de ejemplo (se muestran si no hay un feed de WordPress configurado en el superadmin). */
+    /** Entradas de blog de ejemplo (se muestran si todavía no hay artículos en el módulo Blog). */
     public static function blogEjemplo(): array
     {
         $posts = [
@@ -278,6 +279,17 @@ class LandingContenido extends Model
         }
 
         return preg_match('/^GTM-[A-Z0-9]{4,12}$/', $id) ? $id : '';
+    }
+
+    /** Cantidades de artículos que se pueden mostrar en la sección de blog de la landing. */
+    public const BLOG_CANTIDADES = [3, 4, 6, 9];
+
+    /** Cuántos artículos muestra la sección de blog (un valor guardado fuera de la lista vuelve al de por defecto). */
+    public static function cantidadBlog(?array $contenido = null): int
+    {
+        $cantidad = (int) (($contenido ?? self::todo())['blog']['cantidad'] ?? 0);
+
+        return in_array($cantidad, self::BLOG_CANTIDADES, true) ? $cantidad : self::DEFECTO['blog']['cantidad'];
     }
 
     public static function guardar(string $seccion, array $contenido): void

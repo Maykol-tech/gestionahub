@@ -2,8 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\LandingContenido;
-use App\Support\BlogWordpress;
 use App\Support\GoogleResenas;
 use App\Support\Plataforma;
 use Illuminate\Support\Facades\Artisan;
@@ -165,7 +163,7 @@ class Respaldos
     }
 
     /**
-     * Borra las vistas compiladas y los datos en caché de la app (configuración, blog, reseñas de Google).
+     * Borra las vistas compiladas y los datos en caché de la app (configuración, reseñas de Google).
      * No hace un cache:clear completo: borraría los contadores de intentos fallidos y bloqueos del login.
      */
     public function limpiarCache(): void
@@ -174,8 +172,6 @@ class Respaldos
         Plataforma::olvidar();
 
         try {
-            $blog = LandingContenido::todo()['blog'] ?? [];
-            BlogWordpress::limpiar($blog['url'] ?? null, (int) ($blog['cantidad'] ?? 3));
             foreach (DB::table('tenants')->pluck('id') as $id) {
                 Cache::forget(GoogleResenas::claveCache((int) $id));
             }

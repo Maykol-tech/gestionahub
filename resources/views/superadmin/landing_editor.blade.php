@@ -20,14 +20,12 @@
         .sw { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--fg2); cursor:pointer; }
         .sw input { width:auto; }
         .ed-pie { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:12px 16px; border-top:1px solid var(--border); flex-wrap:wrap; }
-        .blog-prev { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-top:12px; }
-        .blog-prev a { border:1px solid var(--border); border-radius:10px; padding:10px; font-size:13px; text-decoration:none; color:var(--fg); }
         @keyframes subirE { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
     </style>
 @endpush
 
 @section('contenido')
-<div x-data="editorLanding(@js($cms), @js(route('superadmin.landing.cms')))">
+<div x-data="editorLanding(@js($cms), @js(route('superadmin.landing.cms')), @js($tabInicial))">
     @if ($ok)<div class="panel fade-in" style="padding:12px 16px;margin-bottom:12px;color:#15803D;font-weight:600;">{{ $ok }}</div>@endif
     @if ($errors->any())<div class="panel fade-in" style="padding:12px 16px;margin-bottom:12px;color:#B91C1C;">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
 
@@ -40,7 +38,7 @@
 
     <div class="panel fade-in" style="padding:0;">
         <div class="tabs">
-            @foreach (['textos' => 'Textos y portada', 'secciones' => 'Secciones', 'faqs' => 'Preguntas', 'testimonios' => 'Testimonios', 'logos' => 'Logos', 'blog' => 'Blog', 'seo' => 'SEO y analítica'] as $k => $v)
+            @foreach ($pestanas as $k => $v)
                 <button type="button" class="tab" :class="{ on: tab === '{{ $k }}' }" @click="tab = '{{ $k }}'">{{ $v }}</button>
             @endforeach
         </div>
@@ -207,18 +205,9 @@
             </div>
         </div>
 
-        {{-- BLOG --}}
+        {{-- BLOG: configuración de la sección y artículos --}}
         <div x-show="tab === 'blog'" x-cloak style="padding:16px;">
-            <p style="font-size:13px;color:var(--fg3);margin-top:0;">Pega la dirección de tu blog WordPress y mostramos sus últimos artículos en la landing. Se actualiza solo cada hora. Si la dejas vacía, se muestran los artículos que escribes en <a href="{{ route('superadmin.blog') }}">Blog</a>.</p>
-            <div class="g-11">
-                <div><label class="lbl">Dirección del blog</label><input class="inp" x-model="blog.url" placeholder="https://blog.gestionahub.pe" maxlength="255"></div>
-                <div><label class="lbl">Título de la sección</label><input class="inp" x-model="blog.titulo" maxlength="120"></div>
-                <div><label class="lbl">Cantidad de artículos</label><select class="inp" x-model.number="blog.cantidad"><template x-for="n in [3,4,6]"><option :value="n" x-text="n" :selected="blog.cantidad == n"></option></template></select></div>
-            </div>
-            <button class="btn btn-p" type="button" style="margin-top:12px;" @click="guardarBlog()" :disabled="guardando">Guardar y probar</button>
-            <div class="blog-prev">
-                <template x-for="e in entradas"><a :href="e.enlace" target="_blank" rel="noopener"><small x-text="e.fecha" style="color:var(--fg3);"></small><div style="font-weight:700;" x-text="e.titulo"></div></a></template>
-            </div>
+            @include('superadmin.blog._pestana')
         </div>
 
         {{-- SEO Y ANALÍTICA --}}
@@ -249,14 +238,22 @@
 
 @push('scripts')
 <script>
-window.editorLanding = window.editorLanding || function (cms, url) {
+window.editorLanding = window.editorLanding || function (cms, url, tabInicial) {
     let k = 0;
     const conClave = (lista) => (lista || []).map(x => ({ ...x, visible: x.visible === undefined ? true : !! Number(x.visible) || x.visible === true, _k: ++k }));
     return {
-        tab: 'textos', guardando: false, arrastrando: null,
+        tab: tabInicial || 'textos', guardando: false, arrastrando: null,
+        init() {
+            // La pestaña abierta queda en la dirección (?tab=) para volver a ella al recargar
+            this.$watch('tab', (t) => {
+                const u = new URL(location.href);
+                u.searchParams.set('tab', t);
+                if (t !== 'blog') { u.searchParams.delete('estado'); u.searchParams.delete('page'); }
+                history.replaceState(null, '', u);
+            });
+        },
         secciones: (cms.secciones || []).map(s => ({ ...s, titulo: s.titulo || '', subtitulo: s.subtitulo || '' })),
         faqs: conClave(cms.faqs), testimonios: conClave(cms.testimonios), logos: conClave(cms.logos),
-        blog: { url: cms.blog.url || '', titulo: cms.blog.titulo || '', cantidad: Number(cms.blog.cantidad || 3) }, entradas: [],
         agregar(tipo, fila) { this[tipo].push({ ...fila, visible: true, _k: ++k }); },
         quitar(tipo, i) { this[tipo].splice(i, 1); },
         reordenar(tipo, i) {
@@ -278,10 +275,6 @@ window.editorLanding = window.editorLanding || function (cms, url) {
         guardar(tipo) {
             const items = this[tipo].map(({ _k, nombre: n, ...resto }) => tipo === 'secciones' ? { clave: resto.clave, visible: !! resto.visible, titulo: resto.titulo, subtitulo: resto.subtitulo } : { ...resto, nombre: n, visible: !! resto.visible });
             return this.enviar({ tipo, items: items.map(it => { if (it.nombre === undefined) delete it.nombre; return it; }) });
-        },
-        async guardarBlog() {
-            const d = await this.enviar({ tipo: 'blog', ...this.blog });
-            if (d) this.entradas = d.entradas || [];
         },
     };
 };

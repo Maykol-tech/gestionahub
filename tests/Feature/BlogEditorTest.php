@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BlogArticulo;
+use App\Models\LandingContenido;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -117,16 +118,62 @@ class BlogEditorTest extends TestCase
         $this->assertSame($antes, BlogArticulo::count());
     }
 
+    public function test_la_vista_previa_se_abre_en_un_panel_de_la_misma_pagina(): void
+    {
+        $a = BlogArticulo::firstOrFail();
+        $html = $this->actingAs($this->super)->get("/superadmin/blog/{$a->id}/editar")->assertOk()->getContent();
+        $this->assertStringNotContainsString('formtarget="_blank"', $html);
+        $this->assertStringContainsString('id="btn-previa" data-url="' . route('superadmin.blog.previa.articulo', $a) . '"', $html);
+        $this->assertStringContainsString('id="vista-previa" hidden role="dialog"', $html);
+        $this->assertStringContainsString('<iframe title="Vista previa del artículo"></iframe>', $html);
+
+        // Lo que pide el panel (fetch con _method=PUT, como envía el formulario)
+        $this->actingAs($this->super)->post("/superadmin/blog/{$a->id}/vista-previa", ['_method' => 'PUT', 'titulo' => 'Cambio sin guardar', 'contenido' => '<p>Hola</p>'])
+            ->assertOk()->assertSee('Cambio sin guardar');
+        $this->assertNotSame('Cambio sin guardar', $a->fresh()->titulo);
+
+        // Un error de validación vuelve como JSON para mostrarlo dentro del panel
+        $this->actingAs($this->super)->postJson('/superadmin/blog/vista-previa', ['titulo' => str_repeat('a', 181)])
+            ->assertStatus(422)->assertJsonValidationErrors('titulo');
+    }
+
+    public function test_la_vista_previa_muestra_la_portada_elegida_o_quitada_sin_guardarla(): void
+    {
+        $this->actingAs($this->super)->post('/superadmin/blog', [
+            'titulo' => 'Con portada', 'contenido' => '<p>Hola</p>', 'accion' => 'borrador',
+            'portada' => UploadedFile::fake()->image('portada.jpg', 800, 400),
+        ])->assertSessionHasNoErrors();
+        $a = BlogArticulo::where('slug', 'con-portada')->firstOrFail();
+        $guardada = Storage::disk('public')->url($a->portada);
+        $archivos = count(Storage::disk('public')->allFiles());
+
+        $this->actingAs($this->super)->post("/superadmin/blog/{$a->id}/vista-previa", ['titulo' => 'Con portada', 'contenido' => '<p>Hola</p>'])
+            ->assertSee($guardada, false);
+        $this->actingAs($this->super)->post("/superadmin/blog/{$a->id}/vista-previa", ['titulo' => 'Con portada', 'contenido' => '<p>Hola</p>', 'quitar_portada' => 1])
+            ->assertOk()->assertDontSee('class="portada"', false);
+        $this->actingAs($this->super)->post("/superadmin/blog/{$a->id}/vista-previa", [
+            'titulo' => 'Con portada', 'contenido' => '<p>Hola</p>', 'portada' => UploadedFile::fake()->image('nueva.png', 800, 400),
+        ])->assertOk()->assertSee('<img src="data:image/png;base64,', false)->assertDontSee($guardada, false);
+
+        // Nada se guardó: ni archivos nuevos ni cambios en el artículo
+        $this->assertSame($archivos, count(Storage::disk('public')->allFiles()));
+        $this->assertSame($a->portada, $a->fresh()->portada);
+
+        $this->actingAs($this->super)->postJson('/superadmin/blog/vista-previa', ['portada' => UploadedFile::fake()->create('doc.pdf', 10, 'application/pdf')])
+            ->assertStatus(422)->assertJsonValidationErrors(['portada' => 'La portada debe ser JPG, PNG o WebP.']);
+    }
+
     public function test_eliminar_y_permisos(): void
     {
         $a = BlogArticulo::firstOrFail();
-        $this->actingAs($this->super)->get('/superadmin/blog')->assertOk()->assertSee($a->titulo);
+        $this->actingAs($this->super)->get('/superadmin/landing?tab=blog')->assertOk()->assertSee($a->titulo);
         $this->actingAs($this->super)->get("/superadmin/blog/{$a->id}/editar")->assertOk();
-        $this->actingAs($this->super)->delete("/superadmin/blog/{$a->id}")->assertRedirect();
+        $this->actingAs($this->super)->delete("/superadmin/blog/{$a->id}")->assertRedirect('/superadmin/landing?tab=blog')->assertSessionHas('ok', 'Artículo eliminado.');
         $this->assertNull(BlogArticulo::find($a->id));
 
         $vendedor = User::where('email', 'vendedor@gestionahub.pe')->firstOrFail();
         $this->actingAs($vendedor)->get('/superadmin/blog')->assertForbidden();
+        $this->actingAs($vendedor)->get('/superadmin/landing?tab=blog')->assertForbidden();
         $this->actingAs($vendedor)->post('/superadmin/blog', ['titulo' => 'x', 'accion' => 'publicar'])->assertForbidden();
     }
 
@@ -188,7 +235,7 @@ class BlogEditorTest extends TestCase
         Storage::disk('public')->assertExists($a->portada);
         $url = Storage::disk('public')->url($a->portada);
 
-        $this->actingAs($this->super)->get('/superadmin/blog')->assertSee($url, false);
+        $this->actingAs($this->super)->get('/superadmin/landing?tab=blog')->assertSee($url, false);
         auth()->logout();
         $this->get('/landing')->assertSee('<img src="' . $url . '"', false);
         $this->get('/blog/articulo-con-portada')->assertSee('class="portada"', false)->assertSee($url, false);
@@ -213,5 +260,121 @@ class BlogEditorTest extends TestCase
     {
         BlogArticulo::query()->delete();
         $this->get('/blog/whatsapp-para-vender-mas')->assertOk();
+    }
+
+    /** Tarjetas de la sección de blog de la landing (cada una enlaza a /blog/{slug}). */
+    private function tarjetasLanding(): int
+    {
+        return substr_count($this->get('/landing')->assertOk()->getContent(), 'class="blog-card');
+    }
+
+    public function test_la_seccion_por_defecto_muestra_el_titulo_y_los_9_articulos_como_antes(): void
+    {
+        $this->actingAs($this->super)->get('/superadmin/landing?tab=blog')->assertOk()
+            ->assertSee('Configuración de la sección')
+            ->assertSee('value="Consejos para tu negocio"', false)
+            ->assertSee('<option value="9" selected>', false);
+
+        auth()->logout();
+        $this->get('/landing')->assertOk()->assertSee('Consejos para tu negocio');
+        $this->assertSame(9, $this->tarjetasLanding());
+    }
+
+    public function test_guardar_la_seccion_cambia_titulo_y_cantidad_en_la_landing(): void
+    {
+        $this->actingAs($this->super)->put('/superadmin/blog/seccion', ['titulo' => 'Aprende a vender más', 'cantidad' => 4])
+            ->assertRedirect('/superadmin/landing?tab=blog')->assertSessionHas('ok');
+
+        $this->assertSame(['titulo' => 'Aprende a vender más', 'cantidad' => 4], LandingContenido::query()->where('seccion', 'blog')->value('contenido'));
+        auth()->logout();
+        $this->get('/landing')->assertSee('Aprende a vender más');
+        $this->assertSame(4, $this->tarjetasLanding());
+
+        // Título vacío: vuelve al de por defecto
+        $this->actingAs($this->super)->put('/superadmin/blog/seccion', ['titulo' => '', 'cantidad' => 3]);
+        auth()->logout();
+        $this->get('/landing')->assertSee('Consejos para tu negocio');
+        $this->assertSame(3, $this->tarjetasLanding());
+    }
+
+    public function test_la_cantidad_tambien_limita_los_articulos_de_ejemplo(): void
+    {
+        BlogArticulo::query()->delete();
+        LandingContenido::guardar('blog', ['titulo' => 'Consejos para tu negocio', 'cantidad' => 6]);
+        $this->assertSame(6, $this->tarjetasLanding());
+    }
+
+    public function test_un_titulo_guardado_antes_en_el_editor_de_la_landing_se_conserva(): void
+    {
+        // Fila guardada por la antigua pestaña Blog del editor de la landing (con la URL de WordPress)
+        LandingContenido::guardar('blog', ['url' => '', 'titulo' => 'Tips para emprendedores', 'cantidad' => 6]);
+
+        $this->actingAs($this->super)->get('/superadmin/landing?tab=blog')->assertSee('value="Tips para emprendedores"', false)->assertSee('<option value="6" selected>', false);
+        auth()->logout();
+        $this->get('/landing')->assertSee('Tips para emprendedores');
+        $this->assertSame(6, $this->tarjetasLanding());
+    }
+
+    public function test_la_seccion_valida_la_cantidad_y_es_solo_para_superadmin(): void
+    {
+        $this->actingAs($this->super)->from('/superadmin/landing?tab=blog')->put('/superadmin/blog/seccion', ['titulo' => 'X', 'cantidad' => 7])
+            ->assertRedirect('/superadmin/landing?tab=blog')->assertSessionHasErrors(['cantidad' => 'Elige 3, 4, 6 o 9 artículos.']);
+        $this->actingAs($this->super)->put('/superadmin/blog/seccion', ['titulo' => str_repeat('a', 121), 'cantidad' => 3])->assertSessionHasErrors('titulo');
+        $this->assertNull(LandingContenido::query()->where('seccion', 'blog')->value('contenido'));
+
+        $vendedor = User::where('email', 'vendedor@gestionahub.pe')->firstOrFail();
+        $this->actingAs($vendedor)->put('/superadmin/blog/seccion', ['titulo' => 'X', 'cantidad' => 3])->assertForbidden();
+    }
+
+    public function test_la_pestana_blog_del_editor_de_la_landing_gestiona_el_blog_sin_wordpress(): void
+    {
+        $html = $this->actingAs($this->super)->get('/superadmin/landing?tab=blog')->assertOk()->getContent();
+        $this->assertStringContainsString("tab === 'blog'", $html);
+        $this->assertStringContainsString('Configuración de la sección', $html);
+        $this->assertStringContainsString('href="' . route('superadmin.blog.crear') . '"', $html);
+        $this->assertStringContainsString('Arqueo de caja: cuadra tu dinero cada día en minutos', $html);
+        $this->assertStringContainsString('href="' . route('superadmin.blog.editar', BlogArticulo::firstOrFail()) . '"', $html);
+        $this->assertStringContainsString(", 'blog')\"", str_replace(['&#039;', '&quot;'], ["'", "'"], $html));
+        $this->assertStringNotContainsString('WordPress', $html);
+        $this->assertStringNotContainsString('wp-json', $html);
+
+        // Sin ?tab abre la primera pestaña; una pestaña desconocida también
+        $this->assertStringContainsString(", 'textos')\"", str_replace(['&#039;', '&quot;'], ["'", "'"], $this->actingAs($this->super)->get('/superadmin/landing?tab=otra')->getContent()));
+
+        // El guardado de listas del CMS ya no acepta el antiguo tipo "blog" de WordPress
+        $this->actingAs($this->super)->postJson('/superadmin/landing/cms', ['tipo' => 'blog', 'url' => 'https://blog.test', 'cantidad' => 3])
+            ->assertStatus(422)->assertJsonValidationErrors('tipo');
+    }
+
+    public function test_la_ruta_del_blog_lleva_a_la_pestana_y_guardar_vuelve_a_ella(): void
+    {
+        $this->actingAs($this->super)->get('/superadmin/blog')->assertRedirect('/superadmin/landing?tab=blog');
+        $this->actingAs($this->super)->get('/superadmin/blog?estado=borrador&page=2')->assertRedirect('/superadmin/landing?tab=blog&estado=borrador&page=2');
+
+        $this->actingAs($this->super)->post('/superadmin/blog', ['titulo' => 'Nuevo desde la pestaña', 'contenido' => '<p>Hola</p>', 'accion' => 'borrador'])
+            ->assertRedirect('/superadmin/landing?tab=blog')->assertSessionHas('ok', 'Borrador guardado. No se ve en la landing hasta que lo publiques.');
+        $a = BlogArticulo::where('slug', 'nuevo-desde-la-pestana')->firstOrFail();
+        $this->actingAs($this->super)->put("/superadmin/blog/{$a->id}", ['titulo' => $a->titulo, 'slug' => $a->slug, 'contenido' => '<p>Hola</p>', 'accion' => 'publicar'])
+            ->assertRedirect('/superadmin/landing?tab=blog')->assertSessionHas('ok', 'Artículo publicado. Ya se ve en la landing.');
+
+        // El filtro por estado queda dentro de la pestaña
+        $this->actingAs($this->super)->get('/superadmin/landing?tab=blog&estado=borrador')->assertOk()
+            ->assertSee('href="' . e(route('superadmin.landing', ['tab' => 'blog', 'estado' => 'publicado'])) . '"', false);
+
+        // El editor de artículos vuelve a la pestaña
+        $this->actingAs($this->super)->get("/superadmin/blog/{$a->id}/editar")->assertOk()
+            ->assertSee('href="' . route('superadmin.landing', ['tab' => 'blog']) . '"', false);
+    }
+
+    public function test_el_menu_lateral_ya_no_tiene_blog_y_marca_el_editor_de_la_landing(): void
+    {
+        $menu = fn (string $url) => $this->actingAs($this->super)->get($url)->assertOk()->getContent();
+
+        $html = $menu('/superadmin/landing?tab=blog');
+        $this->assertDoesNotMatchRegularExpression('#<a href="' . preg_quote(url('/superadmin/blog'), '#') . '" class="ni#', $html);
+        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(route('superadmin.landing'), '#') . '" class="ni on"#', $html);
+
+        // Editando un artículo también queda marcado "Editor de la landing"
+        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(route('superadmin.landing'), '#') . '" class="ni on"#', $menu('/superadmin/blog/nuevo'));
     }
 }

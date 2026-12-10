@@ -545,6 +545,7 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['auth', 'role:supe
         Route::get('/', 'index');
         Route::get('/nuevo', 'crear')->name('.crear');
         Route::post('/', 'guardar')->name('.guardar');
+        Route::put('/seccion', 'guardarSeccion')->name('.seccion');
         Route::post('/imagen', 'imagen')->middleware('throttle:30,1')->name('.imagen');
         Route::match(['post', 'put'], '/vista-previa', 'vistaPrevia')->name('.previa');
         Route::get('/{articulo}/editar', 'editar')->whereNumber('articulo')->name('.editar');
