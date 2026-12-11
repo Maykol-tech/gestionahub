@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AjustesNegocio;
+use App\Support\ModulosPrototipo;
 use App\Support\Plataforma;
 use App\Support\Roles;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -9,20 +11,83 @@ use Dompdf\Canvas;
 use Dompdf\FontMetrics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /** Centro de Autoayuda y Manual de Uso (/admin/ayuda). El contenido está en config/ayuda.php. */
-class AyudaController extends Controller
+class AyudaController extends DashboardController
 {
     public function pagina(Request $request)
     {
+        // Sidebar y campanita como en el resto del panel (incluye los módulos que el negocio ocultó)
+        $this->compartirLayout();
+
+        $esSuper = (bool) $request->user()?->hasRole('superadmin');
+        $modulos = $this->modulos($request, $esSuper);
+        $urls = array_column($modulos, 'url', 'clave');
+
+        // Accesos rápidos: los 4 primeros cuyo módulo está disponible; primero los que el usuario puede abrir con su rol
+        $destacadas = collect(config('ayuda.destacadas', []))
+            ->filter(fn ($d) => array_key_exists($d['modulo'], $urls))
+            ->sortBy(fn ($d) => $urls[$d['modulo']] === null ? 1 : 0)
+            ->take(4)->values()->all();
+
         return view('admin.ayuda', [
             'perfiles' => config('ayuda.perfiles'),
             'categorias' => config('ayuda.categorias'),
             'articulos' => config('ayuda.articulos'),
             'perfil' => $this->perfilDe($request),
+            'modulos' => $modulos,
+            'destacadas' => $destacadas,
+            'faq' => array_values(config('ayuda.faq', [])),
+            'esSuper' => $esSuper,
         ]);
+    }
+
+    /**
+     * Módulos del Centro de Autoayuda que existen en esta instalación: se quitan los ocultos
+     * (ModulosPrototipo y los que el negocio ocultó en su menú), los que no tienen ruta y los de
+     * la plataforma si no es superadmin.
+     * 'url' queda en null cuando el usuario no puede abrir el módulo con su rol.
+     */
+    private function modulos(Request $request, bool $esSuper): array
+    {
+        $tenantId = $request->user()?->tenant_id;
+        $ocultos = array_merge(
+            ModulosPrototipo::ocultos(),
+            $tenantId ? (array) AjustesNegocio::leer((int) $tenantId)['modulos_ocultos'] : [],
+        );
+        $norm = fn (string $t) => Str::lower(Str::ascii($t));
+
+        return collect(config('ayuda.modulos', []))->map(function (array $m) use ($ocultos, $esSuper, $norm, $request) {
+            $destino = $m['destino'];
+            $plataforma = str_starts_with($destino, 'superadmin.');
+            if (in_array($destino, $ocultos, true) || ($plataforma && ! $esSuper)) {
+                return null;
+            }
+            if ($plataforma || str_starts_with($destino, 'admin.')) {
+                if (! Route::has($destino)) {
+                    return null;
+                }
+                $url = ($plataforma || Roles::puede($request->user(), substr($destino, 6))) ? route($destino) : null;
+            } else {
+                $url = Roles::puede($request->user(), $destino) ? route('admin.modulo', $destino) : null;
+            }
+
+            $m['url'] = $url;
+            $m['pantallas'] = collect($m['pantallas'])->map(function (array $p) use ($norm) {
+                $p['acciones'] = collect($p['acciones'])->map(fn ($a) => $a + [
+                    'texto_busqueda' => $norm($a['titulo'] . ' ' . $a['texto']),
+                ])->values()->all();
+                $p['texto_busqueda'] = $norm($p['nombre'] . ' ' . $p['resumen']);
+
+                return $p;
+            })->values()->all();
+            $m['texto_busqueda'] = $norm($m['nombre'] . ' ' . $m['descripcion']);
+
+            return $m;
+        })->filter()->values()->all();
     }
 
     /** Manual en PDF: todos los artículos o solo los de un perfil. */
