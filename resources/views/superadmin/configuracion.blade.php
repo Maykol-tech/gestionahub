@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('titulo', 'Configuración general')
-@section('subtitulo', 'Negocio, login, portal público, leads, planes, módulos y respaldos')
+@section('subtitulo', 'Negocio, login, portal público, leads, planes, módulos, consultas de RUC/DNI, facturación electrónica y respaldos')
 
 @php
     $p = $c['plataforma'];
@@ -13,6 +13,7 @@
     $logoNegocio = \App\Support\Plataforma::imagen('plataforma.logo');
     $logoLogin = \App\Support\Plataforma::imagen('login.logo');
     $tipos = 'image/png,image/jpeg,image/webp';
+    $buscarDoc = $tab === 'negocio' && \App\Support\ConsultaDocumento::disponible();
     $peso = function (int $b) { return $b >= 1048576 ? number_format($b / 1048576, 1) . ' MB' : max(1, round($b / 1024)) . ' KB'; };
 @endphp
 
@@ -85,10 +86,10 @@
     @if ($errors->any())<div class="panel fade-in" style="padding:12px 16px;margin-bottom:12px;color:#B91C1C;">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
 
     <div class="panel fade-in" style="padding:0;">
-        <nav class="cf-tabs">
+        <nav class="cf-tabs" x-data x-init="setTimeout(() => { const a = $el.querySelector('a.on'); if (a) { const d = a.getBoundingClientRect().right - $el.getBoundingClientRect().right + 12; if (d > 0) $el.scrollLeft += d; } }, 50)">
             @foreach ($pestanas as $k => $v)
                 <a href="{{ route('superadmin.configuracion', ['tab' => $k]) }}" class="{{ $tab === $k ? 'on' : '' }}">
-                    <x-icon :name="['negocio' => 'briefcase', 'portada' => 'lock', 'apariencia' => 'image', 'portal' => 'globe', 'leads' => 'users', 'planes' => 'card', 'modulos' => 'layers', 'respaldos' => 'shield'][$k] ?? 'settings'" size="15" /> {{ $v }}
+                    <x-icon :name="['negocio' => 'briefcase', 'portada' => 'lock', 'apariencia' => 'image', 'portal' => 'globe', 'leads' => 'users', 'planes' => 'card', 'modulos' => 'layers', 'consultas' => 'search', 'comprobantes' => 'clipboard', 'respaldos' => 'shield'][$k] ?? 'settings'" size="15" /> {{ $v }}
                 </a>
             @endforeach
         </nav>
@@ -101,7 +102,14 @@
             <div class="cf-grid">
                 <div><label class="lbl" for="nombre_sistema">Nombre del sistema</label><input class="inp" id="nombre_sistema" name="nombre_sistema" maxlength="60" required value="{{ old('nombre_sistema', $p['nombre_sistema']) }}"><div class="cf-ayuda">Se ve en las pestañas del navegador, el login y los documentos PDF.</div></div>
                 <div><label class="lbl" for="nombre">Nombre del negocio o razón social</label><input class="inp" id="nombre" name="nombre" maxlength="150" required value="{{ old('nombre', $p['nombre']) }}"></div>
-                <div><label class="lbl" for="ruc">RUC</label><input class="inp" id="ruc" name="ruc" inputmode="numeric" maxlength="11" value="{{ old('ruc', \App\Support\Plataforma::ruc()) }}"><div class="cf-ayuda">Es el RUC que se muestra en la landing, el Libro de Reclamaciones y la política de privacidad.</div></div>
+                <div><label class="lbl" for="ruc">RUC</label>
+                    @if ($buscarDoc)
+                        <div class="gh-doc-fila"><input class="inp" id="ruc" name="ruc" inputmode="numeric" maxlength="11" value="{{ old('ruc', \App\Support\Plataforma::ruc()) }}">
+                            <button type="button" class="btn btn-g" data-buscar-doc data-tipo="ruc" data-numero-from="#ruc" data-fill-nombre="#nombre" data-fill-direccion="#direccion"><x-icon name="search" size="15" /> Buscar</button></div>
+                    @else
+                        <input class="inp" id="ruc" name="ruc" inputmode="numeric" maxlength="11" value="{{ old('ruc', \App\Support\Plataforma::ruc()) }}">
+                    @endif
+                    <div class="cf-ayuda">Es el RUC que se muestra en la landing, el Libro de Reclamaciones y la política de privacidad.</div></div>
                 <div><label class="lbl" for="sigla">Sigla</label><input class="inp" id="sigla" name="sigla" maxlength="12" value="{{ old('sigla', $p['sigla']) }}"></div>
                 <div><label class="lbl" for="telefono">Teléfono</label><input class="inp" id="telefono" name="telefono" maxlength="30" value="{{ old('telefono', $p['telefono']) }}"></div>
                 <div><label class="lbl" for="correo">Correo de contacto</label><input class="inp" type="email" id="correo" name="correo" maxlength="150" value="{{ old('correo', $p['correo']) }}"></div>
@@ -130,6 +138,8 @@
             <div class="cf-pie"><button class="btn btn-p" type="submit">Guardar cambios</button></div>
         </form>
         @endif
+
+        @if ($buscarDoc) @include('partials.buscar-documento') @endif
 
         {{-- ======= PORTADA Y LOGIN ======= --}}
         @if ($tab === 'portada')
@@ -242,6 +252,16 @@
         {{-- ======= MÓDULOS ======= --}}
         @if ($tab === 'modulos')
             @include('superadmin.configuracion._modulos')
+        @endif
+
+        {{-- ======= CONSULTAS EXTERNAS ======= --}}
+        @if ($tab === 'consultas')
+            @include('superadmin.configuracion._consultas')
+        @endif
+
+        {{-- ======= COMPROBANTES ======= --}}
+        @if ($tab === 'comprobantes')
+            @include('superadmin.configuracion._comprobantes')
         @endif
 
         {{-- ======= RESPALDOS Y MANTENIMIENTO ======= --}}

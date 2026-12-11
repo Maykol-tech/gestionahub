@@ -26,12 +26,12 @@ class ConfiguracionGeneralTest extends TestCase
 
     public function test_cada_pestana_abre(): void
     {
-        foreach (['negocio', 'portada', 'apariencia', 'portal', 'respaldos'] as $tab) {
+        foreach (['negocio', 'portada', 'apariencia', 'portal', 'consultas', 'comprobantes', 'respaldos'] as $tab) {
             $this->actingAs($this->super)->get('/superadmin/configuracion?tab=' . $tab)->assertOk();
         }
         // Pestañas en orden y el nombre anterior "plataforma" abre Negocio
         $this->actingAs($this->super)->get('/superadmin/configuracion')->assertOk()
-            ->assertSeeInOrder(['Negocio', 'Portada y Login', 'Apariencia', 'Respaldos y Mantenimiento'])->assertSee('Nombre del desarrollador');
+            ->assertSeeInOrder(['Negocio', 'Portada y Login', 'Apariencia', 'Consultas externas', 'Comprobantes', 'Respaldos y Mantenimiento'])->assertSee('Nombre del desarrollador');
         $this->actingAs($this->super)->get('/superadmin/configuracion?tab=plataforma')->assertOk()->assertSee('Nombre del desarrollador');
         // Sin selector de colores ni modo oscuro
         $html = $this->actingAs($this->super)->get('/superadmin/configuracion?tab=apariencia')->assertOk()->getContent();

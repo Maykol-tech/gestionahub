@@ -33,6 +33,8 @@
 @endpush
 
 @section('contenido')
+@php $buscarDoc = \App\Support\ConsultaDocumento::disponible(); @endphp
+@if ($buscarDoc) @include('partials.buscar-documento') @endif
 <div x-data="ghComprobantes()">
     @if (session('ok'))
         <div class="alerta ok fade-in"><x-icon name="check-circle" size="18" /> <span>{{ session('ok') }}</span></div>
@@ -51,7 +53,7 @@
     </div>
 
     {{-- ============ Configuracion ============ --}}
-    @php $amb = old('ambiente', $config->ambiente ?? 'simulado'); @endphp
+    @php $amb = old('ambiente', $config->ambiente ?? $iniciales['ambiente']); @endphp
     <div class="panel" style="padding:0;margin-bottom:16px;" x-data="{ abierto: {{ $config && ! $errors->hasAny(['ruta', 'token', 'serie_factura', 'serie_boleta']) ? 'false' : 'true' }}, amb: @js($amb) }">
         <button type="button" class="panel-hd" style="width:100%;border:none;background:none;cursor:pointer;font-family:inherit;padding:14px 16px;text-align:left;" @click="abierto = !abierto" :aria-expanded="abierto">
             <span class="panel-ttl">Conexión de facturación</span>
@@ -91,14 +93,14 @@
                 <div class="field">
                     <label class="lbl" for="serie_boleta">Serie de boleta <span class="req">*</span></label>
                     <div class="inp-ico"><x-icon name="tag" size="15" />
-                        <input class="inp @error('serie_boleta') err @enderror" id="serie_boleta" name="serie_boleta" value="{{ old('serie_boleta', $config->serie_boleta ?? 'B001') }}" maxlength="4" required pattern="[Bb][A-Za-z0-9]{3}" title="Empieza con B y tiene 4 caracteres (ej. B001)." style="text-transform:uppercase;">
+                        <input class="inp @error('serie_boleta') err @enderror" id="serie_boleta" name="serie_boleta" value="{{ old('serie_boleta', $config->serie_boleta ?? $iniciales['serie_boleta']) }}" maxlength="4" required pattern="[Bb][A-Za-z0-9]{3}" title="Empieza con B y tiene 4 caracteres (ej. B001)." style="text-transform:uppercase;">
                     </div>
                     <div class="ferr">@error('serie_boleta'){{ $message }}@enderror</div>
                 </div>
                 <div class="field">
                     <label class="lbl" for="serie_factura">Serie de factura <span class="req">*</span></label>
                     <div class="inp-ico"><x-icon name="tag" size="15" />
-                        <input class="inp @error('serie_factura') err @enderror" id="serie_factura" name="serie_factura" value="{{ old('serie_factura', $config->serie_factura ?? 'F001') }}" maxlength="4" required pattern="[Ff][A-Za-z0-9]{3}" title="Empieza con F y tiene 4 caracteres (ej. F001)." style="text-transform:uppercase;">
+                        <input class="inp @error('serie_factura') err @enderror" id="serie_factura" name="serie_factura" value="{{ old('serie_factura', $config->serie_factura ?? $iniciales['serie_factura']) }}" maxlength="4" required pattern="[Ff][A-Za-z0-9]{3}" title="Empieza con F y tiene 4 caracteres (ej. F001)." style="text-transform:uppercase;">
                     </div>
                     <div class="ferr">@error('serie_factura'){{ $message }}@enderror</div>
                 </div>
@@ -218,10 +220,15 @@
                 <input type="hidden" name="tipo" :value="tipo">
                 <div class="field">
                     <label class="lbl" x-text="tipo === '01' ? 'RUC *' : 'DNI (obligatorio desde S/ 700)'"></label>
+                    @if ($buscarDoc)<div class="gh-doc-fila">@endif
                     <div class="inp-ico"><x-icon name="card" size="15" />
                         <template x-if="tipo === '01'"><input class="inp" name="documento" x-model="sel.documento" inputmode="numeric" maxlength="11" required data-ruc placeholder="20123456789"></template>
                         <template x-if="tipo === '03'"><input class="inp" name="documento" x-model="sel.documento" inputmode="numeric" maxlength="8" :required="sel.total >= 700" data-dni placeholder="12345678"></template>
                     </div>
+                    @if ($buscarDoc)
+                        <button type="button" class="btn btn-g" data-buscar-doc data-tipo-from="input[name=tipo]" data-numero-from="input[name=documento]" data-fill-nombre="input[name=nombre]" :data-fill-direccion="tipo === '01' ? 'input[name=direccion]' : ''" title="Completar con el RUC o DNI"><x-icon name="search" size="15" /> Buscar</button>
+                    </div>
+                    @endif
                     <div class="ferr"></div>
                 </div>
                 <div class="field">
@@ -231,7 +238,7 @@
                 </div>
                 <div class="field" x-show="tipo === '01'" style="margin-bottom:0;">
                     <label class="lbl">Dirección fiscal</label>
-                    <div class="inp-ico"><x-icon name="map-pin" size="15" /><input class="inp" name="direccion" maxlength="255"></div>
+                    <div class="inp-ico"><x-icon name="map-pin" size="15" /><input class="inp" name="direccion" maxlength="255" x-model="sel.direccion" :disabled="tipo !== '01'"></div>
                 </div>
             </div>
             <div class="modal-ft"><button class="btn btn-g" type="button" @click="modal = null">Cancelar</button><button class="btn btn-p" type="submit">Emitir</button></div>
@@ -289,7 +296,7 @@
 window.ghComprobantes = function () {
     return {
         modal: null, sel: {}, tipo: '03', codigo: '01',
-        emitir(d) { this.sel = { ...d, documento: d.documento || '', nombre: d.nombre || '' }; this.tipo = (d.documento || '').length === 11 ? '01' : '03'; this.modal = 'emitir'; },
+        emitir(d) { this.sel = { ...d, documento: d.documento || '', nombre: d.nombre || '', direccion: '' }; this.tipo = (d.documento || '').length === 11 ? '01' : '03'; this.modal = 'emitir'; },
         nota(d) { this.sel = d; this.codigo = '01'; this.modal = 'nota'; },
         anular(d) { this.sel = d; this.modal = 'anular'; },
     };

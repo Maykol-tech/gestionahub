@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\LandingLead;
+use App\Models\ComprobanteElectronico;
 use App\Models\LibroReclamacion;
+use App\Models\SunatConfiguracion;
 use App\Models\Tenant;
 use App\Services\Respaldos;
 use App\Http\Controllers\SuperadminController;
 use App\Support\AjustesNegocio;
 use App\Support\AjustesSuscripcion;
 use App\Support\CatalogoModulos;
+use App\Support\ConsultaDocumento;
 use App\Support\ModulosPrototipo;
 use App\Support\PlantillasRubro;
 use App\Support\Plataforma;
@@ -21,7 +24,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /** Configuración General de la plataforma (solo superadmin). Los datos van a la tabla settings vía App\Support\Plataforma. */
@@ -35,6 +40,8 @@ class ConfiguracionController extends Controller
         'leads' => 'Leads',
         'planes' => 'Planes y Suscripciones',
         'modulos' => 'Módulos',
+        'consultas' => 'Consultas externas',
+        'comprobantes' => 'Comprobantes',
         'respaldos' => 'Respaldos y Mantenimiento',
     ];
 
@@ -50,13 +57,16 @@ class ConfiguracionController extends Controller
         return view('superadmin.configuracion', [
             'tab' => $tab,
             'pestanas' => self::PESTANAS,
-            'c' => Plataforma::todo(),
+            // El token cifrado nunca llega a la vista: solo se informa si está configurado
+            'c' => array_replace_recursive(Plataforma::todo(), ['consultas' => ['token_cifrado' => '']]),
             'respaldos' => $tab === 'respaldos' ? $respaldos->listar() : [],
             'espacio' => $tab === 'respaldos' ? $respaldos->espacioUsado() : 0,
             'portal' => $tab === 'portal' ? $this->resumenPortal() : [],
             'leadsEtapas' => $tab === 'leads' ? $this->resumenLeads() : [],
             'planes' => $tab === 'planes' ? $this->resumenPlanes() : [],
             'mod' => $tab === 'modulos' ? $this->resumenModulos($request) : [],
+            'consultas' => $tab === 'consultas' ? $this->resumenConsultas() : [],
+            'comprobantes' => $tab === 'comprobantes' ? $this->resumenComprobantes() : [],
         ]);
     }
 
@@ -350,6 +360,163 @@ class ConfiguracionController extends Controller
         AjustesNegocio::limpiarCache();
 
         return $this->volver('modulos', 'Módulos de ' . $tenant->nombre_negocio . ' guardados.', ['negocio' => $tenant->id]);
+    }
+
+    /**
+     * Consultas externas: proveedor de RUC/DNI y su token. El token se guarda cifrado; si llega vacío se
+     * conserva el actual y con "quitar_token" se borra. No se puede activar sin token.
+     */
+    public function guardarConsultas(Request $request): RedirectResponse
+    {
+        // Con error se vuelve al formulario sin el token en la sesión: old() no debe guardarlo en claro
+        $v = Validator::make($request->all(), [
+            'activo' => ['required', 'boolean'],
+            'proveedor' => ['nullable', 'required_if:activo,1', 'string', 'in:' . implode(',', array_keys(ConsultaDocumento::PROVEEDORES))],
+            'token' => ['nullable', 'string', 'max:500'],
+            'quitar_token' => ['nullable', 'boolean'],
+        ], [
+            'activo.required' => 'Indica si la consulta está activa.',
+            'activo.boolean' => 'Indica si la consulta está activa.',
+            'proveedor.required_if' => 'Elige un proveedor para activar la consulta.',
+            'proveedor.in' => 'El proveedor elegido no existe.',
+            'token.max' => 'El token no puede pasar de 500 caracteres.',
+        ]);
+        if ($v->fails()) {
+            return back()->withErrors($v)->withInput($request->except('token'));
+        }
+        $d = $v->validated();
+
+        $token = trim((string) ($d['token'] ?? ''));
+        $cifrado = (string) Plataforma::get('consultas.token_cifrado', '');
+        if ($token !== '') {
+            $cifrado = ConsultaDocumento::cifrar($token);
+        } elseif ($request->boolean('quitar_token')) {
+            $cifrado = '';
+        }
+        $activo = (bool) $d['activo'];
+        if ($activo && ($cifrado === '' || ($token === '' && ! ConsultaDocumento::tokenConfigurado()))) {
+            return back()->withErrors(['token' => 'Para activar la consulta, pega el token del proveedor.'])->withInput($request->except('token'));
+        }
+
+        Plataforma::guardar([
+            'consultas.activo' => $activo,
+            'consultas.proveedor' => (string) ($d['proveedor'] ?? ''),
+            'consultas.token_cifrado' => $cifrado,
+        ]);
+
+        return $this->volver('consultas', 'Consultas externas guardadas.');
+    }
+
+    /**
+     * Comprobantes: ambiente y series con que nace la facturación de cada negocio nuevo.
+     * No toca las configuraciones existentes: cada negocio cambia la suya desde su módulo Comprobantes.
+     */
+    public function guardarComprobantes(Request $request): RedirectResponse
+    {
+        $request->merge([
+            'serie_factura_defecto' => strtoupper(trim((string) $request->input('serie_factura_defecto'))),
+            'serie_boleta_defecto' => strtoupper(trim((string) $request->input('serie_boleta_defecto'))),
+        ]);
+        $d = $request->validate([
+            'ambiente_defecto' => ['required', Rule::in(array_keys(SunatConfiguracion::AMBIENTES))],
+            'serie_factura_defecto' => ['required', 'string', 'regex:/^F[A-Z0-9]{3}$/i'],
+            'serie_boleta_defecto' => ['required', 'string', 'regex:/^B[A-Z0-9]{3}$/i'],
+        ], [
+            'ambiente_defecto.required' => 'Elige el ambiente por defecto.',
+            'ambiente_defecto.in' => 'El ambiente elegido no existe.',
+            'serie_factura_defecto.required' => 'Escribe la serie de factura.',
+            'serie_factura_defecto.regex' => 'La serie de factura debe ser F más 3 letras o números (ej. F001).',
+            'serie_boleta_defecto.required' => 'Escribe la serie de boleta.',
+            'serie_boleta_defecto.regex' => 'La serie de boleta debe ser B más 3 letras o números (ej. B001).',
+        ]);
+
+        Plataforma::guardar([
+            'comprobantes.ambiente_defecto' => $d['ambiente_defecto'],
+            'comprobantes.serie_factura_defecto' => $d['serie_factura_defecto'],
+            'comprobantes.serie_boleta_defecto' => $d['serie_boleta_defecto'],
+        ]);
+
+        return $this->volver('comprobantes', 'Valores de facturación guardados.');
+    }
+
+    /** Filas como máximo en el resumen de facturación por negocio. */
+    private const TOPE_COMPROBANTES = 200;
+
+    /**
+     * Resumen de solo lectura de la facturación de cada negocio. Todo sin TenantScope y con where explícito:
+     * el superadmin puede tener tenant_id y el scope le ocultaría los demás negocios. Del token solo sale
+     * si está configurado (nunca el valor, ni cifrado). Tres consultas en total, sin N+1.
+     */
+    private function resumenComprobantes(): array
+    {
+        $total = Tenant::query()->withoutGlobalScopes()->count();
+        $negocios = Tenant::query()->withoutGlobalScopes()->orderBy('nombre_negocio')->orderBy('id')
+            ->limit(self::TOPE_COMPROBANTES)->get(['id', 'nombre_negocio', 'estado']);
+        $ids = $negocios->pluck('id')->all();
+
+        $configs = SunatConfiguracion::withoutGlobalScopes()->whereIn('tenant_id', $ids)
+            ->selectRaw('tenant_id, ambiente, serie_factura, serie_boleta, activo, ruta, CASE WHEN token IS NULL OR token = \'\' THEN 0 ELSE 1 END as con_token')
+            ->get()->keyBy('tenant_id');
+
+        $mes = ComprobanteElectronico::withoutGlobalScopes()->whereIn('tenant_id', $ids)
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->selectRaw('tenant_id, estado, COUNT(*) as n')->groupBy('tenant_id', 'estado')->get()
+            ->groupBy('tenant_id')->map(fn ($filas) => $filas->pluck('n', 'estado')->map(fn ($n) => (int) $n));
+
+        $filas = $negocios->map(function ($t) use ($configs, $mes) {
+            $c = $configs->get($t->id);
+            $m = $mes->get($t->id, collect());
+            $conToken = $c ? (bool) (int) $c->con_token : false;
+            $conRuta = $c ? trim((string) $c->ruta) !== '' : false;
+
+            return [
+                'id' => $t->id,
+                'nombre' => (string) $t->nombre_negocio,
+                'estado_negocio' => (string) $t->estado,
+                'ambiente' => $c ? (string) $c->ambiente : null,
+                'serie_factura' => $c ? (string) $c->serie_factura : '',
+                'serie_boleta' => $c ? (string) $c->serie_boleta : '',
+                'token' => $conToken,
+                'activo' => $c ? (bool) $c->activo : false,
+                'incompleto' => $c && $c->ambiente === 'produccion' && (! $conToken || ! $conRuta),
+                'aceptados' => (int) $m->get('aceptado', 0),
+                'errores' => (int) $m->get('error', 0),
+                'rechazados' => (int) $m->get('rechazado', 0),
+            ];
+        })->values();
+
+        $todosConfig = SunatConfiguracion::withoutGlobalScopes()->selectRaw('ambiente, COUNT(*) as n')->groupBy('ambiente')->pluck('n', 'ambiente');
+        $configurados = (int) $todosConfig->sum();
+        $mesTotal = ComprobanteElectronico::withoutGlobalScopes()->where('created_at', '>=', now()->startOfMonth())
+            ->selectRaw('estado, COUNT(*) as n')->groupBy('estado')->pluck('n', 'estado');
+
+        return [
+            'filas' => $filas->all(),
+            'tope' => self::TOPE_COMPROBANTES,
+            'total' => $total,
+            'configurados' => $configurados,
+            'produccion' => (int) ($todosConfig['produccion'] ?? 0),
+            'sin_configurar' => max(0, $total - $configurados),
+            'mes_aceptados' => (int) ($mesTotal['aceptado'] ?? 0),
+            'mes_errores' => (int) ($mesTotal['error'] ?? 0) + (int) ($mesTotal['rechazado'] ?? 0),
+            'ambientes' => SunatConfiguracion::AMBIENTES,
+            'ambiente_defecto' => SunatConfiguracion::valoresIniciales()['ambiente'],
+            'serie_factura_defecto' => SunatConfiguracion::valoresIniciales()['serie_factura'],
+            'serie_boleta_defecto' => SunatConfiguracion::valoresIniciales()['serie_boleta'],
+            'modulo_oculto' => ModulosPrototipo::bloqueada('admin.comprobantes'),
+        ];
+    }
+
+    /** Estado de la consulta de documentos para la pestaña, sin el token (solo si está configurado). */
+    private function resumenConsultas(): array
+    {
+        return [
+            'activo' => ConsultaDocumento::activo(),
+            'proveedor' => ConsultaDocumento::proveedor(),
+            'configurado' => ConsultaDocumento::tokenConfigurado(),
+            'disponible' => ConsultaDocumento::disponible(),
+            'proveedores' => ConsultaDocumento::PROVEEDORES,
+        ];
     }
 
     /** Catálogo de módulos y, si se eligió un negocio, sus módulos ocultos. */

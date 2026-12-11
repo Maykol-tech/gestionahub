@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\TenantScope;
+use App\Support\Plataforma;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 
@@ -41,8 +42,26 @@ class SunatConfiguracion extends Model
 
         return static::withoutGlobalScopes()->firstOrCreate(
             ['tenant_id' => $tenantId],
-            ['serie_factura' => 'F001', 'serie_boleta' => 'B001', 'ambiente' => 'simulado', 'activo' => true]
+            static::valoresIniciales() + ['activo' => true]
         );
+    }
+
+    /**
+     * Ambiente y series con que nace la configuracion de un negocio nuevo: los define el superadmin en
+     * Configuracion General > Comprobantes. Si el valor guardado falta o no es valido se usan F001, B001
+     * y simulado. Solo se usan al crear la fila: nunca cambian una configuracion existente.
+     */
+    public static function valoresIniciales(): array
+    {
+        $ambiente = (string) Plataforma::get('comprobantes.ambiente_defecto', '');
+        $factura = strtoupper(trim((string) Plataforma::get('comprobantes.serie_factura_defecto', '')));
+        $boleta = strtoupper(trim((string) Plataforma::get('comprobantes.serie_boleta_defecto', '')));
+
+        return [
+            'serie_factura' => preg_match('/^F[A-Z0-9]{3}$/', $factura) ? $factura : 'F001',
+            'serie_boleta' => preg_match('/^B[A-Z0-9]{3}$/', $boleta) ? $boleta : 'B001',
+            'ambiente' => array_key_exists($ambiente, self::AMBIENTES) ? $ambiente : 'simulado',
+        ];
     }
 
     /** True cuando el negocio trabaja en modo simulado: no se llama a Nubefact. */

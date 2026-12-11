@@ -53,6 +53,8 @@ class ComprobanteController extends DashboardController
             'titulo' => 'Comprobantes electrónicos',
             'modulo' => 'comprobantes',
             'config' => $config,
+            // Sin configuración todavía: el formulario parte de los valores que fijó el superadmin
+            'iniciales' => SunatConfiguracion::valoresIniciales(),
             'ambientes' => SunatConfiguracion::AMBIENTES,
             'comprobantes' => $comprobantes,
             'filtros' => $filtros,
@@ -123,6 +125,15 @@ class ComprobanteController extends DashboardController
     public function emitir(Request $request, Pedido $pedido): RedirectResponse
     {
         $datos = $this->validarCliente($request);
+
+        // No se factura dos veces el mismo pedido: igual que emitirVenta. Si el anterior quedó en error o
+        // rechazado sí se puede volver a emitir. Consulta explícita por el negocio del pedido.
+        $yaEmitido = ComprobanteElectronico::withoutGlobalScopes()
+            ->where('tenant_id', $pedido->tenant_id)->where('pedido_id', $pedido->id)
+            ->whereIn('tipo', ['01', '03'])->where('estado', 'aceptado')->exists();
+        if ($yaEmitido) {
+            return back()->withErrors(['config' => 'El pedido ya tiene un comprobante aceptado.']);
+        }
 
         $pedido->loadMissing('items', 'cliente');
         $items = $pedido->items->map(fn ($it) => [

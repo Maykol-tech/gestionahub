@@ -565,6 +565,8 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['auth', 'role:supe
         Route::post('/leads', 'guardarLeads')->name('.leads');
         Route::post('/planes', 'guardarSuscripciones')->name('.planes');
         Route::post('/modulos', 'guardarModulos')->name('.modulos');
+        Route::post('/consultas', 'guardarConsultas')->name('.consultas');
+        Route::post('/comprobantes', 'guardarComprobantes')->name('.comprobantes');
     });
 
     // Libro de Reclamaciones de la landing: lista, detalle y respuesta (se abre desde Configuración > Portal público)
@@ -583,6 +585,11 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['auth', 'role:supe
         Route::get('/{nombre}', 'descargar')->where('nombre', '[A-Za-z0-9._-]+')->name('descargar');
         Route::delete('/{nombre}', 'eliminar')->where('nombre', '[A-Za-z0-9._-]+')->name('eliminar');
     });
+});
+// Consulta de RUC/DNI en el proveedor externo (botón "Buscar"). Solo sesión iniciada: la usan admin, vendedor,
+// cajero y el superadmin, así que no va dentro del grupo /admin con modulo.permitido.
+Route::middleware(['auth', 'throttle:20,1'])->group(function () {
+    Route::post('/consultas/documento', [\App\Http\Controllers\ConsultaDocumentoController::class, 'consultar'])->name('consultas.documento');
 });
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::post('/citas', [\App\Http\Controllers\Admin\CitaController::class, 'store'])->name('citas.store');

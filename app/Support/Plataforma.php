@@ -74,6 +74,20 @@ class Plataforma
             'gracia' => 3,
             'meses_anual' => 10,
         ],
+        // Consulta de RUC y DNI en un servicio externo (ver ConsultaDocumento). El token se guarda cifrado
+        // con Crypt::encryptString y nunca se manda a la vista: solo se muestra si está configurado.
+        'consultas' => [
+            'activo' => false,
+            'proveedor' => '',
+            'token_cifrado' => '',
+        ],
+        // Facturación electrónica: ambiente y series con que nace la configuración SUNAT de cada negocio nuevo
+        // (ver SunatConfiguracion::valoresIniciales). No cambia las configuraciones que ya existen.
+        'comprobantes' => [
+            'ambiente_defecto' => 'simulado',
+            'serie_factura_defecto' => 'F001',
+            'serie_boleta_defecto' => 'B001',
+        ],
     ];
 
     /** Toda la configuración, con los valores por defecto debajo de lo guardado. */

@@ -12,6 +12,8 @@
 @endsection
 
 @section('contenido')
+@php $buscarDoc = \App\Support\ConsultaDocumento::disponible(); @endphp
+@if ($buscarDoc) @include('partials.buscar-documento') @endif
 <div x-data="clientesPage(@js($clientes))" @nuevo-cliente.window="abrir()" @exportar-clientes.window="exportar()">
 
     {{-- Indicadores --}}
@@ -144,7 +146,7 @@
                 <div class="form-sec">Datos del cliente</div>
                 <div class="field">
                     <label class="lbl">Nombre completo <span class="req">*</span></label>
-                    <input class="inp" :class="{ err: errores.nombre }" x-model="form.nombre" x-ref="primero" maxlength="120" placeholder="Ej: María Torres">
+                    <input class="inp" id="cli-nombre" :class="{ err: errores.nombre }" x-model="form.nombre" x-ref="primero" maxlength="120" placeholder="Ej: María Torres">
                     <div class="ferr" x-show="errores.nombre" x-text="errores.nombre?.[0]"></div>
                 </div>
                 <div class="grid2">
@@ -160,7 +162,12 @@
                     </div>
                     <div class="field">
                         <label class="lbl">DNI</label>
-                        <input class="inp" :class="{ err: errores.dni }" x-model="form.dni" maxlength="12" placeholder="12345678" inputmode="numeric">
+                        @if ($buscarDoc)
+                            <div class="gh-doc-fila"><input class="inp" id="cli-dni" :class="{ err: errores.dni }" x-model="form.dni" maxlength="12" placeholder="12345678" inputmode="numeric">
+                                <button type="button" class="btn btn-g" data-buscar-doc data-tipo="dni" data-numero-from="#cli-dni" data-fill-nombre="#cli-nombre" data-fill-direccion="#cli-direccion" title="Completar el nombre con el DNI"><x-icon name="search" size="15" /> Buscar</button></div>
+                        @else
+                            <input class="inp" :class="{ err: errores.dni }" x-model="form.dni" maxlength="12" placeholder="12345678" inputmode="numeric">
+                        @endif
                         <div class="ferr" x-show="errores.dni" x-text="errores.dni?.[0]"></div>
                     </div>
                     <div class="field">                        <label class="lbl">¿Cómo llegó?</label>
@@ -202,7 +209,7 @@
                     </div>
                     <div class="field">
                         <label class="lbl">Dirección</label>
-                        <input class="inp" x-model="form.direccion" maxlength="255" placeholder="Jr. Las Flores 234">
+                        <input class="inp" id="cli-direccion" x-model="form.direccion" maxlength="255" placeholder="Jr. Las Flores 234">
                     </div>
                 </div>
                 <div class="field" style="margin-bottom:0;">
